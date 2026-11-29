@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Sound</title>
+<style>
+body { margin: 0; font: 20px sans-serif }
+.box { position: absolute; left: 20px; width: 200px; height: 40px; margin: 0; padding: 0; border: 0 }
+#link { top: 20px; display: block }
+#button { top: 80px }
+#card { top: 140px; cursor: pointer; background: #ddd }
+#text { top: 200px }
+</style></head>
+<body>
+<a id="link" class="box" href="#here">A link</a>
+<button id="button" class="box">A button</button>
+<div id="card" class="box">A card</div>
+<p id="text" class="box">Plain text</p>
+<script>
+// Four things a tap can land on, for pressableAt(), and window.wiiu.sound for the app's sounds.
+var wiiu = window.wiiu;
+var sound = wiiu && wiiu.sound;
+console.log("sound has " + (wiiu && wiiu.has("sound")) + " " + (sound ? sound.names.join(",") : "none"));
+</script>
+</body>
+</html>

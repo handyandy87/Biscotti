@@ -1,0 +1,18 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Login</title>
+<script src="common.js"></script></head>
+<body style="font: 32px sans-serif; margin: 40px">
+<form id="form" action="basic.html" method="get">
+    <p><input id="user" name="user" type="text" autocomplete="username" style="font-size: 32px"></p>
+    <p><input id="password" name="password" type="password" autocomplete="current-password" style="font-size: 32px"></p>
+    <p><input id="send" type="submit" value="Sign in" style="font-size: 32px"></p>
+</form>
+<script>
+reportRect("user", document.getElementById("user"));
+reportRect("send", document.getElementById("send"));
+function reportFields() { console.log("fields " + document.getElementById("user").value + " " + document.getElementById("password").value); }
+console.log("login ready");
+</script>
+</body>
+</html>

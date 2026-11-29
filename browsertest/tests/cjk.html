@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Scripts</title>
+<style>
+    body { margin: 40px; font: 36px sans-serif; background: white; color: black; }
+    p { margin: 12px 0; }
+</style>
+</head>
+<body>
+<p>Biscotti Web on the Wii U</p>
+<p lang="ja">日本語のテキスト</p>
+<p lang="ko">한국어 텍스트</p>
+<p lang="zh-CN">这们说时</p>
+<p lang="zh-TW">這們說時</p>
+<p>这们说时 한국어</p>
+<canvas id="canvas" width="64" height="64"></canvas>
+<script>
+// Draws each character on a canvas and compares it with a character no font has, which comes out
+// as a missing glyph's box, to say which characters had no font.
+var canvas = document.getElementById("canvas");
+function draw(context, character) {
+    context.clearRect(0, 0, 64, 64);
+    context.fillStyle = "black";
+    context.fillText(character, 4, 52);
+    return context.getImageData(0, 0, 64, 64).data;
+}
+function same(a, b) {
+    for (var index = 3; index < a.length; index += 4) {
+        if (a[index] !== b[index])
+            return false;
+    }
+    return true;
+}
+function missing(name, lang, text) {
+    canvas.setAttribute("lang", lang);
+    var context = canvas.getContext("2d");
+    context.font = "48px sans-serif";
+    var box = draw(context, "\u{10FFFD}");
+    var without = "";
+    for (var character of text) {
+        if (same(draw(context, character), box))
+            without += character;
+    }
+    console.log("missing " + name + " " + (without || "none"));
+}
+// The width of Latin text in sans-serif against the same text in CafeStd by name.
+function latin() {
+    var context = canvas.getContext("2d");
+    context.font = "48px sans-serif";
+    var generic = context.measureText("Biscotti Web on the Wii U").width;
+    context.font = "48px nintendo_NTLG-DB_002";
+    var named = context.measureText("Biscotti Web on the Wii U").width;
+    console.log("latin " + (Math.abs(generic - named) < 0.5 ? "cafestd" : generic + " vs " + named));
+}
+console.log("cjk ready");
+</script>
+</body>
+</html>

@@ -1,0 +1,437 @@
+{"p": " line (\\d+), column (\\d+)\\s*(?:in (?:<anonymous function: ([^>]+)>|([^)]+))\\((.*)\\))? in (.*):\\s*$", "f": "i"}
+{"p": " line (\\d+).*script (?:in )?(\\S+)(?:: in function (\\S+))?$", "f": "i"}
+{"p": "\"", "f": "g"}
+{"p": "\"error_code\"\\s*:\\s*\"([^\"]+)\"", "f": ""}
+{"p": "#(EXTM3U)", "f": ""}
+{"p": "#.*", "f": ""}
+{"p": "#EXT-X-(BITRATE):\\s*(\\d+)", "f": ""}
+{"p": "#EXT-X-(DIS)CONTINUITY", "f": ""}
+{"p": "#EXT-X-(DISCONTINUITY-SEQ)UENCE: *(\\d+)", "f": ""}
+{"p": "#EXT-X-(ENDLIST)", "f": ""}
+{"p": "#EXT-X-(GAP)", "f": ""}
+{"p": "#EXT-X-(KEY):(.+)", "f": ""}
+{"p": "#EXT-X-(MAP):(.+)", "f": ""}
+{"p": "#EXT-X-(MEDIA-SEQUENCE): *(\\d+)", "f": ""}
+{"p": "#EXT-X-(PART):(.+)", "f": ""}
+{"p": "#EXT-X-(PART-INF):(.+)", "f": ""}
+{"p": "#EXT-X-(PLAYLIST-TYPE):(.+)", "f": ""}
+{"p": "#EXT-X-(PRELOAD-HINT):(.+)", "f": ""}
+{"p": "#EXT-X-(RENDITION-REPORT):(.+)", "f": ""}
+{"p": "#EXT-X-(SERVER-CONTROL):(.+)", "f": ""}
+{"p": "#EXT-X-(SKIP):(.+)", "f": ""}
+{"p": "#EXT-X-(START):(.+)", "f": ""}
+{"p": "#EXT-X-(TARGETDURATION): *(\\d+)", "f": ""}
+{"p": "#EXT-X-(VERSION):(\\d+)", "f": ""}
+{"p": "#EXT-X-BYTERANGE:*(.+)", "f": ""}
+{"p": "#EXT-X-MEDIA:(.*)", "f": "g"}
+{"p": "#EXT-X-PROGRAM-DATE-TIME:(.+)", "f": ""}
+{"p": "#EXT-X-STREAM-INF:([^\\r\\n]*)(?:[\\r\\n](?:#[^\\r\\n]*)?)*([^\\r\\n]+)|#EXT-X-SESSION-DATA:([^\\r\\n]*)[\\r\\n]+", "f": "g"}
+{"p": "#EXTINF:\\s*(\\d*(?:\\.\\d+)?)(?:,(.*)\\s+)?", "f": ""}
+{"p": "#|\\.prototype\\.", "f": ""}
+{"p": "%..|.", "f": ""}
+{"p": "%3A", "f": "i"}
+{"p": "%s", "f": "g"}
+{"p": "(#)(.*)(?:.*)\\r?\\n?", "f": ""}
+{"p": "(#)([^:]*):(.*)", "f": ""}
+{"p": "()()", "f": ""}
+{"p": "()??", "f": ""}
+{"p": "(.?)(.?)", "f": ""}
+{"p": "(?!#) *(\\S[\\S ]*)", "f": ""}
+{"p": "(?:)", "f": ""}
+{"p": "(?:CC|SERVICE)([1-4])", "f": ""}
+{"p": "(?:GSA)\\/(\\d+(\\.?_?\\d+)+)", "f": "i"}
+{"p": "(?:MZBrowser)[\\s/](\\d+(?:\\.\\d+)+)", "f": "i"}
+{"p": "(?:Maxthon|mxios)[\\s/](\\d+(\\.?_?\\d+)+)", "f": "i"}
+{"p": "(?:MiuiBrowser)[\\s/](\\d+(\\.?_?\\d+)+)", "f": "i"}
+{"p": "(?:SamsungBrowser)[\\s/](\\d+(\\.?_?\\d+)+)", "f": "i"}
+{"p": "(?:\\/|^)\\.(?=\\/)", "f": "g"}
+{"p": "(?:\\/|^)\\.\\.\\/(?!\\.\\.\\/)[^\\/]*(?=\\/)", "f": "g"}
+{"p": "(?:^|,)((?:[^=]*)=(?:\"[^\"]*\"|[^,]*))", "f": ""}
+{"p": "(?:ab)*", "f": ""}
+{"p": "(?:chrome|crios|crmo)\\/(\\d+(\\.?_?\\d+)+)", "f": "i"}
+{"p": "(?:chromium)[\\s/](\\d+(\\.?_?\\d+)+)", "f": "i"}
+{"p": "(?:coast)[\\s/](\\d+(\\.?_?\\d+)+)", "f": "i"}
+{"p": "(?:electron)\\/(\\d+(\\.?_?\\d+)+)", "f": "i"}
+{"p": "(?:epiphany)[\\s/](\\d+(\\.?_?\\d+)+)", "f": "i"}
+{"p": "(?:firefox|iceweasel|fxios)[\\s/](\\d+(\\.?_?\\d+)+)", "f": "i"}
+{"p": "(?:focus)[\\s/](\\d+(?:\\.\\d+)+)", "f": "i"}
+{"p": "(?:k-meleon)[\\s/](\\d+(\\.?_?\\d+)+)", "f": "i"}
+{"p": "(?:micromessenger)[\\s/](\\d+(\\.?_?\\d+)+)", "f": "i"}
+{"p": "(?:msie |rv:)(\\d+(\\.?_?\\d+)+)", "f": "i"}
+{"p": "(?:opera)[\\s/](\\d+(\\.?_?\\d+)+)", "f": "i"}
+{"p": "(?:opr|opios)[\\s/](\\S+)", "f": "i"}
+{"p": "(?:opt)[\\s/](\\d+(\\.?_?\\d+)+)", "f": "i"}
+{"p": "(?:puffin)[\\s/](\\d+(\\.?_?\\d+)+)", "f": "i"}
+{"p": "(?:qqbrowserlite|qqbrowser)[/](\\d+(\\.?_?\\d+)+)", "f": "i"}
+{"p": "(?:qupzilla)[\\s/](\\d+(\\.?_?\\d+)+)", "f": "i"}
+{"p": "(?:sleipnir)[\\s/](\\d+(\\.?_?\\d+)+)", "f": "i"}
+{"p": "(?:swing)[\\s/](\\d+(?:\\.\\d+)+)", "f": "i"}
+{"p": "(?:tizen\\s?)?browser\\/(\\d+(\\.?_?\\d+)+)", "f": "i"}
+{"p": "(?:ucbrowser)[\\s/](\\d+(\\.?_?\\d+)+)", "f": "i"}
+{"p": "(?:web|hpw)[o0]s\\/(\\d+(\\.\\d+)*)", "f": "i"}
+{"p": "(?:whale)[\\s/](\\d+(?:\\.\\d+)+)", "f": "i"}
+{"p": "(?:yabrowser)[\\s/](\\d+(\\.?_?\\d+)+)", "f": "i"}
+{"p": "(Version\\/)(\\d[\\d.]+)", "f": ""}
+{"p": "([,: ])(transform)", "f": "g"}
+{"p": "([.+*?=^!:${}()[\\]|/\\\\])", "f": "g"}
+{"p": "([0-9.]*)?@?([0-9.]*)?", "f": ""}
+{"p": "([?&])_=[^&]*", "f": ""}
+{"p": "([A-Z])", "f": ""}
+{"p": "([A-Z])", "f": "g"}
+{"p": "([\\s\\S]*?);", "f": "g"}
+{"p": "([\\t\\r\\n ])*\\f?&", "f": "g"}
+{"p": "([^-])(image-set\\()", "f": ""}
+{"p": "([^.]+\\.[^.]+)$", "f": ""}
+{"p": "([^=]*)=(.*)", "f": ""}
+{"p": "([^\\w@#%\\-+=:~])?(?:(https?:\\/\\/)?(?:[\\w@#%\\-+=:~]+\\.)+[a-z]{2,6}(?:\\/[\\w./@#%&()\\-+=:?~]*)?)([^\\w./@#%&()\\-+=:?~]|\\s|$)", "f": "g"}
+{"p": "([a-z])([A-Z])", "f": "g"}
+{"p": "([ha]vc.)(?:\\.[^.,]+)+", "f": ""}
+{"p": "(\\/\\/|\\\\)", "f": ""}
+{"p": "(\\S+) line (\\d+)(?: > eval line \\d+)* > eval", "f": "i"}
+{"p": "(\\[\\])$", "f": ""}
+{"p": "(^-|-$)", "f": "g"}
+{"p": "(^|[^\\\\])#", "f": "g"}
+{"p": "(a)(d)", "f": "gi"}
+{"p": "(apple)?webkit", "f": "i"}
+{"p": "(apple)?webkit\\/537\\.36", "f": "i"}
+{"p": "(b)*", "f": ""}
+{"p": "(can-l01)", "f": "i"}
+{"p": "(iphone|ipod|ipad).*applewebkit", "f": "i"}
+{"p": "(ipod|iphone)", "f": "i"}
+{"p": "(ipod|iphone|ipad)", "f": "i"}
+{"p": "(sstClipCreatedAt|sstClipGame|sstClipTitle|sstClipViewCount):", "f": ""}
+{"p": "(web|hpw)[o0]s", "f": "i"}
+{"p": ",", "f": "g"}
+{"p": ",\\r+?", "f": "g"}
+{"p": "-(\\w)", "f": "g"}
+{"p": "-self|flex-", "f": "g"}
+{"p": ".", "f": ""}
+{"p": ".", "f": "g"}
+{"p": ".*", "f": "i"}
+{"p": ".?", "f": ""}
+{"p": ".{2}", "f": "g"}
+{"p": ".{8}", "f": "g"}
+{"p": "0+", "f": ""}
+{"p": "0+", "f": "g"}
+{"p": "2g", "f": ""}
+{"p": ":", "f": ""}
+{"p": ": *", "f": "g"}
+{"p": ":(read-only)", "f": "g"}
+{"p": "::(place)", "f": "g"}
+{"p": "; *", "f": ""}
+{"p": "<([^\\s>]+)(\\s|>)+", "f": ""}
+{"p": "<br(?: \\/)?>", "f": "gi"}
+{"p": "@(k\\w+)\\s*(\\S*)\\s*", "f": ""}
+{"p": "Chrome\\/(\\d+)", "f": ""}
+{"p": "Chrome\\/(\\d+)", "f": "i"}
+{"p": "Component$", "f": ""}
+{"p": "CrOS", "f": ""}
+{"p": "Edge\\/(\\d+)", "f": ""}
+{"p": "GSA", "f": "i"}
+{"p": "MZBrowser", "f": "i"}
+{"p": "Macintosh(.*?) FxiOS(.*?)\\/", "f": ""}
+{"p": "Maxthon|mxios", "f": "i"}
+{"p": "Minified React error #\\d+;", "f": "i"}
+{"p": "MiuiBrowser", "f": "i"}
+{"p": "NO", "f": ""}
+{"p": "PlayStation 4", "f": ""}
+{"p": "PlayStation 4[/\\s](\\d+(\\.\\d+)*)", "f": "i"}
+{"p": "Roku\\/DVP", "f": ""}
+{"p": "Roku\\/DVP-(\\d+\\.\\d+)", "f": "i"}
+{"p": "Safari\\/(\\d+)", "f": "i"}
+{"p": "SamsungBrowser", "f": "i"}
+{"p": "VOD|EVENT", "f": ""}
+{"p": "Version\\/10\\.\\d+(\\.\\d+)?( Mobile\\/\\w+)? Safari\\/", "f": ""}
+{"p": "Whale", "f": "i"}
+{"p": "Windows ((NT|XP)( \\d\\d?.\\d)?)", "f": "i"}
+{"p": "YES", "f": ""}
+{"p": "[ ,]+", "f": ""}
+{"p": "[!\"#$%&'()*+,./:;<=>?@[\\\\\\]^`{|}~-]+", "f": "g"}
+{"p": "[!'()*]", "f": "g"}
+{"p": "[!'()~]|%20", "f": "g"}
+{"p": "[.?*+^$[\\]\\\\(){}|-]", "f": "g"}
+{"p": "[.\\u3002\\uFF0E\\uFF61]", "f": "g"}
+{"p": "[=:]", "f": "g"}
+{"p": "[?#]", "f": "g"}
+{"p": "[A-Z]", "f": "g"}
+{"p": "[A-Za-z]", "f": ""}
+{"p": "[\\-:]([a-z])", "f": "g"}
+{"p": "[\\-\\[\\]\\/\\{\\}\\(\\)\\*\\+\\?\\.\\\\\\^\\$\\|]", "f": "g"}
+{"p": "[\\0\\r\\f]", "f": "g"}
+{"p": "[\\?#]", "f": ""}
+{"p": "[\\d+-.A-Za-z]", "f": ""}
+{"p": "[\\u0000\\u0009\\u000A\\u000D #%/:?@[\\\\]]", "f": ""}
+{"p": "[\\u0000\\u0009\\u000A\\u000D #/:?@[\\\\]]", "f": ""}
+{"p": "[\\u0009\\u000A\\u000D]", "f": "g"}
+{"p": "[\\u0100-\\u0FFF]", "f": "g"}
+{"p": "[\\u1000-\\uFFFF]", "f": "g"}
+{"p": "[\\w\\d]+\\}\\|\\{([\\w\\d]+)", "f": ""}
+{"p": "[\\x00-\\x07\\x0B\\x0E\\x0F]", "f": "g"}
+{"p": "[\\x10-\\x1F\\x80-\\xFF]", "f": "g"}
+{"p": "[\\|\\\\\\^\\$\\*\\+\\?\\:\\#]", "f": ""}
+{"p": "[^+\\/0-9A-Za-z-_]", "f": "g"}
+{"p": "[^-]mobi", "f": "i"}
+{"p": "[^\\0-\\u007E]", "f": ""}
+{"p": "[^\\uD800-\\uDFFF]|[\\uD800-\\uDBFF][\\uDC00-\\uDFFF]|[\\uD800-\\uDFFF]", "f": "g"}
+{"p": "[^]*?(:[rp][el]a[\\w-]+)[^]*", "f": ""}
+{"p": "[^a-z0-9\\-#$%&'*+.^_`|~!]", "f": "i"}
+{"p": "[^a-z0-9\\-#$%&'*+.^_`|~]", "f": "i"}
+{"p": "[_\\s]", "f": "g"}
+{"p": "[ac]", "f": ""}
+{"p": "[svh]\\w+-[tblr]{2}", "f": ""}
+{"p": "[xy]", "f": "g"}
+{"p": "[|\\\\{}()[\\]^$+*?.-]", "f": "g"}
+{"p": "\\$([$&'`]|\\d\\d?)", "f": "g"}
+{"p": "\\$([$&'`]|\\d\\d?|<[^>]*>)", "f": "g"}
+{"p": "\\((.*)\\)", "f": ""}
+{"p": "\\((?:\\?<(.*?)>)?(?!\\?)", "f": "g"}
+{"p": "\\((\\S*)(?::(\\d+))(?::(\\d+))\\)", "f": ""}
+{"p": "\\(\\s*(.*)\\s*\\)", "f": "g"}
+{"p": "\\+", "f": "g"}
+{"p": "\\.(mp4|m4s|m4v|m4a)$", "f": "i"}
+{"p": "\\.[^.,]+", "f": "g"}
+{"p": "\\.twitch\\.(?:tv|a2z\\.com)", "f": ""}
+{"p": "\\.xarth\\.tv", "f": ""}
+{"p": "\\/$", "f": ""}
+{"p": "\\/+", "f": "g"}
+{"p": "\\/1$", "f": ""}
+{"p": "\\/\\/+", "f": "g"}
+{"p": "\\/\\[[^/]+?\\](?=\\/|$)", "f": ""}
+{"p": "\\0", "f": "g"}
+{"p": "\\?", "f": ""}
+{"p": "\\S+", "f": "g"}
+{"p": "\\[(\\d*)\\]$", "f": ""}
+{"p": "\\[(\\w+)\\]", "f": "g"}
+{"p": "\\[\\]$", "f": ""}
+{"p": "\\[\\d*\\]$", "f": ""}
+{"p": "\\\\", "f": "g"}
+{"p": "\\\\#", "f": "g"}
+{"p": "\\\\&#039\\\\;", "f": "g"}
+{"p": "\\\\&amp\\\\;", "f": "g"}
+{"p": "\\\\&gt\\\\;", "f": "g"}
+{"p": "\\\\&lt\\\\;", "f": "g"}
+{"p": "\\\\&quot\\\\;", "f": "g"}
+{"p": "\\b(cheer|doodlecheer|pogchamp|showlove|pride|heyguys|frankerz|seemsgood|party|kappa|dansgame|elegiggle|trihard|kreygasm|4head|swiftrage|notlikethis|failfish|vohiyo|pjsalt|mrdestructoid|bday|ripcheer|shamrock|bitboss|streamlabs|muxy|holidaycheer|goal|charity|anon)(\\d+)\\b", "f": "gi"}
+{"p": "\\bbb(\\d+)", "f": "i"}
+{"p": "\\d", "f": ""}
+{"p": "\\f", "f": "g"}
+{"p": "\\n", "f": "g"}
+{"p": "\\n( *(at )?)", "f": ""}
+{"p": "\\n( +)id", "f": "g"}
+{"p": "\\r", "f": "g"}
+{"p": "\\r?\\n", "f": ""}
+{"p": "\\r?\\n[\\t ]+", "f": "g"}
+{"p": "\\r\\n|\\n", "f": ""}
+{"p": "\\r\\n|\\n\\r|\\n|\\r", "f": "g"}
+{"p": "\\s", "f": ""}
+{"p": "\\s*(.+?)\\s*=((?:\\\".*?\\\")|.*?)(?:,|$)", "f": "g"}
+{"p": "\\s+", "f": ""}
+{"p": "\\s+", "f": "g"}
+{"p": "\\sedg\\/", "f": "i"}
+{"p": "\\sedg\\/(\\d+(\\.?_?\\d+)+)", "f": "i"}
+{"p": "\\t", "f": "g"}
+{"p": "\\x08", "f": "g"}
+{"p": "^#EXT-X-ALLOW-CACHE:?(YES|NO)?", "f": ""}
+{"p": "^#EXT-X-BYTERANGE:?(.*)?$", "f": ""}
+{"p": "^#EXT-X-CUE-IN:?(.*)?$", "f": ""}
+{"p": "^#EXT-X-CUE-OUT-CONT:?(.*)?$", "f": ""}
+{"p": "^#EXT-X-CUE-OUT:?(.*)?$", "f": ""}
+{"p": "^#EXT-X-DISCONTINUITY", "f": ""}
+{"p": "^#EXT-X-DISCONTINUITY-SEQUENCE:?(\\-?[0-9.]*)?", "f": ""}
+{"p": "^#EXT-X-ENDLIST", "f": ""}
+{"p": "^#EXT-X-KEY:?(.*)$", "f": ""}
+{"p": "^#EXT-X-MAP:?(.*)$", "f": ""}
+{"p": "^#EXT-X-MEDIA-SEQUENCE:?(\\-?[0-9.]*)?", "f": ""}
+{"p": "^#EXT-X-MEDIA:?(.*)$", "f": ""}
+{"p": "^#EXT-X-PART-INF:(.*)$", "f": ""}
+{"p": "^#EXT-X-PART:(.*)$", "f": ""}
+{"p": "^#EXT-X-PLAYLIST-TYPE:?(.*)?$", "f": ""}
+{"p": "^#EXT-X-PRELOAD-HINT:(.*)$", "f": ""}
+{"p": "^#EXT-X-PROGRAM-DATE-TIME:?(.*)$", "f": ""}
+{"p": "^#EXT-X-RENDITION-REPORT:(.*)$", "f": ""}
+{"p": "^#EXT-X-SERVER-CONTROL:(.*)$", "f": ""}
+{"p": "^#EXT-X-SKIP:(.*)$", "f": ""}
+{"p": "^#EXT-X-START:?(.*)$", "f": ""}
+{"p": "^#EXT-X-STREAM-INF:?(.*)$", "f": ""}
+{"p": "^#EXT-X-TARGETDURATION:?([0-9.]*)?", "f": ""}
+{"p": "^#EXT-X-VERSION:?([0-9.]*)?", "f": ""}
+{"p": "^#EXTINF:?([0-9\\.]*)?,?(.*)?$", "f": ""}
+{"p": "^#EXTM3U", "f": ""}
+{"p": "^#[A-Fa-f0-9]{3,6}$", "f": ""}
+{"p": "^#[a-fA-F0-9]{3}$", "f": ""}
+{"p": "^#[a-fA-F0-9]{4}$", "f": ""}
+{"p": "^#[a-fA-F0-9]{6}$", "f": ""}
+{"p": "^#[a-fA-F0-9]{8}$", "f": ""}
+{"p": "^((?:[a-zA-Z0-9+\\-.]+:)?)(\\/\\/[^\\/?#]*)?((?:[^\\/?#]*\\/)*[^;?#]*)?(;[^?#]*)?(\\?[^#]*)?(#[^]*)?$", "f": ""}
+{"p": "^(([^:/?#]+):)?(\\/\\/([^/?#]*))?([^?#]*)(\\?([^#]*))?(#(.*))?$", "f": ""}
+{"p": "^((children|dangerouslySetInnerHTML|key|ref|autoFocus|defaultValue|defaultChecked|innerHTML|suppressContentEditableWarning|suppressHydrationWarning|valueLink|accept|acceptCharset|accessKey|action|allow|allowUserMedia|allowPaymentRequest|allowFullScreen|allowTransparency|alt|async|autoComplete|autoPlay|capture|cellPadding|cellSpacing|challenge|charSet|checked|cite|classID|className|cols|colSpan|content|contentEditable|contextMenu|controls|controlsList|coords|crossOrigin|data|dateTime|decoding|default|defer|dir|disabled|disablePictureInPicture|download|draggable|encType|form|formAction|formEncType|formMethod|formNoValidate|formTarget|frameBorder|headers|height|hidden|high|href|hrefLang|htmlFor|httpEquiv|id|inputMode|integrity|is|keyParams|keyType|kind|label|lang|list|loading|loop|low|marginHeight|marginWidth|max|maxLength|media|mediaGroup|method|min|minLength|multiple|muted|name|nonce|noValidate|open|optimum|pattern|placeholder|playsInline|poster|preload|profile|radioGroup|readOnly|referrerPolicy|rel|required|reversed|role|rows|rowSpan|sandbox|scope|scoped|scrolling|seamless|selected|shape|size|sizes|slot|span|spellCheck|src|srcDoc|srcLang|srcSet|start|step|style|summary|tabIndex|target|title|type|useMap|value|width|wmode|wrap|about|datatype|inlist|prefix|property|resource|typeof|vocab|autoCapitalize|autoCorrect|autoSave|color|inert|itemProp|itemScope|itemType|itemID|itemRef|on|results|security|unselectable|accentHeight|accumulate|additive|alignmentBaseline|allowReorder|alphabetic|amplitude|arabicForm|ascent|attributeName|attributeType|autoReverse|azimuth|baseFrequency|baselineShift|baseProfile|bbox|begin|bias|by|calcMode|capHeight|clip|clipPathUnits|clipPath|clipRule|colorInterpolation|colorInterpolationFilters|colorProfile|colorRendering|contentScriptType|contentStyleType|cursor|cx|cy|d|decelerate|descent|diffuseConstant|direction|display|divisor|dominantBaseline|dur|dx|dy|edgeMode|elevation|enableBackground|end|exponent|externalResourcesRequired|fill|fillOpacity|fillRule|filter|filterRes|filterUnits|floodColor|floodOpacity|focusable|fontFamily|fontSize|fontSizeAdjust|fontStretch|fontStyle|fontVariant|fontWeight|format|from|fr|fx|fy|g1|g2|glyphName|glyphOrientationHorizontal|glyphOrientationVertical|glyphRef|gradientTransform|gradientUnits|hanging|horizAdvX|horizOriginX|ideographic|imageRendering|in|in2|intercept|k|k1|k2|k3|k4|kernelMatrix|kernelUnitLength|kerning|keyPoints|keySplines|keyTimes|lengthAdjust|letterSpacing|lightingColor|limitingConeAngle|local|markerEnd|markerMid|markerStart|markerHeight|markerUnits|markerWidth|mask|maskContentUnits|maskUnits|mathematical|mode|numOctaves|offset|opacity|operator|order|orient|orientation|origin|overflow|overlinePosition|overlineThickness|panose1|paintOrder|pathLength|patternContentUnits|patternTransform|patternUnits|pointerEvents|points|pointsAtX|pointsAtY|pointsAtZ|preserveAlpha|preserveAspectRatio|primitiveUnits|r|radius|refX|refY|renderingIntent|repeatCount|repeatDur|requiredExtensions|requiredFeatures|restart|result|rotate|rx|ry|scale|seed|shapeRendering|slope|spacing|specularConstant|specularExponent|speed|spreadMethod|startOffset|stdDeviation|stemh|stemv|stitchTiles|stopColor|stopOpacity|strikethroughPosition|strikethroughThickness|string|stroke|strokeDasharray|strokeDashoffset|strokeLinecap|strokeLinejoin|strokeMiterlimit|strokeOpacity|strokeWidth|surfaceScale|systemLanguage|tableValues|targetX|targetY|textAnchor|textDecoration|textRendering|textLength|to|transform|u1|u2|underlinePosition|underlineThickness|unicode|unicodeBidi|unicodeRange|unitsPerEm|vAlphabetic|vHanging|vIdeographic|vMathematical|values|vectorEffect|version|vertAdvY|vertOriginX|vertOriginY|viewBox|viewTarget|visibility|widths|wordSpacing|writingMode|x|xHeight|x1|x2|xChannelSelector|xlinkActuate|xlinkArcrole|xlinkHref|xlinkRole|xlinkShow|xlinkTitle|xlinkType|xmlBase|xmlns|xmlnsXlink|xmlLang|xmlSpace|y|y1|y2|yChannelSelector|z|zoomAndPan|for|class|autofocus)|(([Dd][Aa][Tt][Aa]|[Aa][Rr][Ii][Aa]|x)-.*))$", "f": ""}
+{"p": "^(.*)\\/(.*) ", "f": ""}
+{"p": "^(.*)\\/(.*)[ \\t]\\((.*)", "f": ""}
+{"p": "^(0x|0X)", "f": ""}
+{"p": "^(0|[1-9]\\d*)\\.(0|[1-9]\\d*)\\.(0|[1-9]\\d*)(?:-((?:0|[1-9]\\d*|\\d*[a-zA-Z-][0-9a-zA-Z-]*)(?:\\.(?:0|[1-9]\\d*|\\d*[a-zA-Z-][0-9a-zA-Z-]*))*))?(?:\\+([0-9a-zA-Z-]+(?:\\.[0-9a-zA-Z-]+)*))?$", "f": ""}
+{"p": "^(?:(?:https?|ftp)://)(?:\\S+(?::\\S*)?@)?(?:(?!(?:10|127)(?:\\.\\d{1,3}){3})(?!(?:169\\.254|192\\.168)(?:\\.\\d{1,3}){2})(?!172\\.(?:1[6-9]|2\\d|3[0-1])(?:\\.\\d{1,3}){2})(?:[1-9]\\d?|1\\d\\d|2[01]\\d|22[0-3])(?:\\.(?:1?\\d{1,2}|2[0-4]\\d|25[0-5])){2}(?:\\.(?:[1-9]\\d?|1\\d\\d|2[0-4]\\d|25[0-4]))|(?:(?:[a-z\\u00a1-\\uffff0-9]-*)*[a-z\\u00a1-\\uffff0-9]+)(?:\\.(?:[a-z\\u00a1-\\uffff0-9]-*)*[a-z\\u00a1-\\uffff0-9]+)*(?:\\.(?:[a-z\\u00a1-\\uffff]{2,}))\\.?)(?::\\d{2,5})?(?:[/?#]\\S*)?$", "f": "i"}
+{"p": "^(?:(\\d+):)?(\\d{2}):(\\d{2})(\\.\\d+)?", "f": ""}
+{"p": "^(?:(\\d+)[h])?(?:(\\d+)[m])?(?:(\\d+)[s])?$", "f": ""}
+{"p": "^(?:(\\w+):)\\/\\/(?:(\\w+)(?::(\\w+))?@)([\\w.-]+)(?::(\\d+))?\\/(.+)", "f": ""}
+{"p": "^(?:Ui|I)nt(?:8|16|32)(?:Clamped)?Array$", "f": ""}
+{"p": "^(?:[Uu]ncaught (?:exception: )?)?(?:((?:Eval|Internal|Range|Reference|Syntax|Type|URI|)Error): )?(.*)$", "f": "i"}
+{"p": "^(Channel|Vod|Clip) Settings$", "f": ""}
+{"p": "^([+-]?(?:\\d+|\\d*\\.\\d+))([a-z]*|%)$", "f": ""}
+{"p": "^([\\d]{1,3})(\\.[\\d]*)?%$", "f": ""}
+{"p": "^([^\\/?#]*)([^]*)$", "f": ""}
+{"p": "^(\\d*(?:\\.\\d*)?)(h|m|s|ms|f|t)$", "f": ""}
+{"p": "^(\\d+)$", "f": ""}
+{"p": "^(\\d+)\\.(\\d+)[+|-]?(.*)?$", "f": ""}
+{"p": "^(\\d+)\\.(\\d+)\\.(\\d+)[+|-]?(.*)?$", "f": ""}
+{"p": "^(\\d+)x(\\d+)$", "f": ""}
+{"p": "^(\\d+\\.?\\d*)(w|x)$", "f": ""}
+{"p": "^(\\d+\\.\\d+)", "f": ""}
+{"p": "^(\\d{2,}):(\\d{2}):(\\d{2}):(\\d{2})\\.?(\\d+)?$", "f": ""}
+{"p": "^(\\xef\\xbb\\xbf)?WEBVTT([ \\t].*)?$", "f": ""}
+{"p": "^(justinfan)(\\d+$)", "f": "g"}
+{"p": "^-?\\d+$", "f": ""}
+{"p": "^Javascript error: Script error\\.? on line 0$", "f": ""}
+{"p": "^NOTE($|[ \\t])", "f": ""}
+{"p": "^Script error\\.?$", "f": ""}
+{"p": "^Symbol\\((.*)\\)[^)]+$", "f": ""}
+{"p": "^[ \\t\\n\\r]", "f": ""}
+{"p": "^['\"](.*)['\"]$", "f": "g"}
+{"p": "^[+-]?0[Xx]", "f": ""}
+{"p": "^[0-7]+$", "f": ""}
+{"p": "^[0-9]", "f": ""}
+{"p": "^[0-9a-f]", "f": "i"}
+{"p": "^[1-9]", "f": ""}
+{"p": "^[:A-Z_a-z\\u00C0-\\u00D6\\u00D8-\\u00F6\\u00F8-\\u02FF\\u0370-\\u037D\\u037F-\\u1FFF\\u200C-\\u200D\\u2070-\\u218F\\u2C00-\\u2FEF\\u3001-\\uD7FF\\uF900-\\uFDCF\\uFDF0-\\uFFFD][:A-Z_a-z\\u00C0-\\u00D6\\u00D8-\\u00F6\\u00F8-\\u02FF\\u0370-\\u037D\\u037F-\\u1FFF\\u200C-\\u200D\\u2070-\\u218F\\u2C00-\\u2FEF\\u3001-\\uD7FF\\uF900-\\uFDCF\\uFDF0-\\uFFFD\\-.0-9\\u00B7\\u0300-\\u036F\\u203F-\\u2040]*$", "f": ""}
+{"p": "^[?#&]", "f": ""}
+{"p": "^[A-Fa-f0-9]{3,6}$", "f": ""}
+{"p": "^[\\dA-Fa-f]+$", "f": ""}
+{"p": "^[\\u0000-\\u001F ]+|[\\u0000-\\u001F ]+$", "f": "g"}
+{"p": "^[\\u0009\\u0020-\\u007e\\u0080-\\u00ff]+$", "f": ""}
+{"p": "^[\\w\\d]+\\}\\|\\{", "f": ""}
+{"p": "^[\\x00-\\x7F]*$", "f": ""}
+{"p": "^[^ \\t\\n\\r,.+={}#]", "f": ""}
+{"p": "^[^\\sa-zA-Z-]+", "f": ""}
+{"p": "^[^{}\\\\\\0-\\x1F\\x7f \\t\\n\\r]", "f": ""}
+{"p": "^[a-zA-Z]{1,}:\\/\\/", "f": ""}
+{"p": "^\\/index(\\/|$)", "f": ""}
+{"p": "^\\0+", "f": "g"}
+{"p": "^\\d+", "f": ""}
+{"p": "^\\d+$", "f": ""}
+{"p": "^\\s*(.*?)(?:\\((.*?)\\))?(?:^|@)?((?:file|https?|blob|chrome|webpack|resource|moz-extension|capacitor).*?:\\/.*?|\\[native code\\]|[^@]*(?:bundle|\\d+\\.js)|\\/[\\w\\-. /=]+)(?::(\\d+))?(?::(\\d+))?\\s*$", "f": "i"}
+{"p": "^\\s*\\/\\/.*$", "f": "gm"}
+{"p": "^\\s*at (?:((?:\\[object object\\])?.+) )?\\(?((?:file|ms-appx|https?|webpack|blob):.*?):(\\d+)(?::(\\d+))?\\)?\\s*$", "f": "i"}
+{"p": "^\\s*at (?:(.*?) ?\\()?((?:file|https?|blob|chrome-extension|address|native|eval|webpack|<anonymous>|[-a-z]+:|.*bundle|\\/).*?)(?::(\\d+))?(?::(\\d+))?\\)?\\s*$", "f": "i"}
+{"p": "^\\s*function ([^ (]*)", "f": ""}
+{"p": "^\\s+", "f": ""}
+{"p": "^\\s+|\\s+$", "f": "g"}
+{"p": "^\\u0001ACTION ([^\\u0001]+)\\u0001$", "f": ""}
+{"p": "^\\w+:\\/\\/", "f": ""}
+{"p": "^age:\\s*[\\d.]+\\s*$", "f": "m"}
+{"p": "^function fetch\\(\\)\\s+\\{\\s+\\[native code\\]\\s+\\}$", "f": ""}
+{"p": "^function\\s?\\w*\\(\\w+,\\s*\\w+,\\s*(\\w+)\\)", "f": ""}
+{"p": "^hsl\\(\\s*(\\d{0,3}[.]?[0-9]+)\\s*,\\s*(\\d{1,3}[.]?[0-9]?)%\\s*,\\s*(\\d{1,3}[.]?[0-9]?)%\\s*\\)$", "f": "i"}
+{"p": "^hsla\\(\\s*(\\d{0,3}[.]?[0-9]+)\\s*,\\s*(\\d{1,3}[.]?[0-9]?)%\\s*,\\s*(\\d{1,3}[.]?[0-9]?)%\\s*,\\s*([-+]?[0-9]*[.]?[0-9]+)\\s*\\)$", "f": "i"}
+{"p": "^ms-", "f": ""}
+{"p": "^query Search_Query\\b", "f": ""}
+{"p": "^rgb\\(\\s*(\\d{1,3})\\s*,\\s*(\\d{1,3})\\s*,\\s*(\\d{1,3})\\s*\\)$", "f": "i"}
+{"p": "^rgba\\(\\s*(\\d{1,3})\\s*,\\s*(\\d{1,3})\\s*,\\s*(\\d{1,3})\\s*,\\s*([-+]?[0-9]*[.]?[0-9]+)\\s*\\)$", "f": "i"}
+{"p": "_", "f": "g"}
+{"p": "_404", "f": ""}
+{"p": "a", "f": ""}
+{"p": "a", "f": "g"}
+{"p": "android", "f": "i"}
+{"p": "android[\\s/-](\\d+(\\.\\d+)*)", "f": "i"}
+{"p": "b*", "f": "g"}
+{"p": "bada", "f": "i"}
+{"p": "bada\\/(\\d+(\\.\\d+)*)", "f": "i"}
+{"p": "blackberry[\\d]+\\/(\\d+(\\.?_?\\d+)+)", "f": "i"}
+{"p": "blackberry\\d+\\/(\\d+([_\\s]\\d+)*)", "f": "i"}
+{"p": "blackberry|\\bbb\\d+", "f": "i"}
+{"p": "chrome|crios|crmo", "f": "i"}
+{"p": "chrome|firefox", "f": ""}
+{"p": "chromium", "f": "i"}
+{"p": "coast", "f": "i"}
+{"p": "dolfin\\/(\\d+(\\.?_?\\d+)+)", "f": "i"}
+{"p": "edg([ea]|ios)", "f": "i"}
+{"p": "edg([ea]|ios)\\/(\\d+(\\.?_?\\d+)+)", "f": "i"}
+{"p": "edge\\/(\\d+(\\.?_?\\d+)+)", "f": "i"}
+{"p": "electron", "f": "i"}
+{"p": "epiphany", "f": "i"}
+{"p": "event", "f": "i"}
+{"p": "firefox", "f": "i"}
+{"p": "firefox|iceweasel|fxios", "f": "i"}
+{"p": "focus", "f": "i"}
+{"p": "galaxy nexus", "f": "i"}
+{"p": "gecko", "f": "i"}
+{"p": "gecko\\/(\\d+(\\.?_?\\d+)+)", "f": "i"}
+{"p": "googlebot", "f": "i"}
+{"p": "googlebot\\/(\\d+(\\.\\d+))", "f": "i"}
+{"p": "https?|ftp|gopher|file", "f": ""}
+{"p": "huawei", "f": "i"}
+{"p": "ipad", "f": "i"}
+{"p": "ipod|iphone", "f": "i"}
+{"p": "k-meleon", "f": "i"}
+{"p": "kftt build", "f": "i"}
+{"p": "like (ipod|iphone)", "f": "i"}
+{"p": "like android", "f": "i"}
+{"p": "like gecko", "f": "i"}
+{"p": "linux", "f": "i"}
+{"p": "mac os x (\\d+(\\.?_?\\d+)+)", "f": "i"}
+{"p": "macintosh", "f": "i"}
+{"p": "micromessenger", "f": "i"}
+{"p": "msie|trident", "f": "i"}
+{"p": "native code", "f": ""}
+{"p": "nexus\\s*(?:7|8|9|10).*", "f": "i"}
+{"p": "nexus\\s*[0-6].*", "f": "i"}
+{"p": "opera", "f": "i"}
+{"p": "opr\\/|opios", "f": "i"}
+{"p": "opt\\/\\d+(?:.?_?\\d+)+", "f": "i"}
+{"p": "os (\\d+([_\\s]\\d+)*) like mac os x", "f": "i"}
+{"p": "phantom", "f": "i"}
+{"p": "phantomjs\\/(\\d+(\\.?_?\\d+)+)", "f": "i"}
+{"p": "playstation 4", "f": "i"}
+{"p": "presto", "f": "i"}
+{"p": "presto\\/(\\d+(\\.?_?\\d+)+)", "f": "i"}
+{"p": "puffin", "f": "i"}
+{"p": "qqbrowser", "f": "i"}
+{"p": "qqbrowserlite", "f": "i"}
+{"p": "query ([\\w_]+)\\(", "f": ""}
+{"p": "query (\\w+_(?:Refetch)?Query)[(| ]", "f": ""}
+{"p": "qupzilla", "f": "i"}
+{"p": "rim\\stablet", "f": "i"}
+{"p": "rim\\stablet\\sos\\s(\\d+(\\.\\d+)*)", "f": "i"}
+{"p": "s$", "f": ""}
+{"p": "safari|applewebkit", "f": "i"}
+{"p": "sailfish", "f": "i"}
+{"p": "sailfish\\s?browser\\/(\\d+(\\.\\d+)?)", "f": "i"}
+{"p": "seamonkey", "f": "i"}
+{"p": "seamonkey\\/(\\d+(\\.?_?\\d+)+)", "f": "i"}
+{"p": "sentry_key", "f": ""}
+{"p": "silk", "f": "i"}
+{"p": "silk\\/(\\d+(\\.?_?\\d+)+)", "f": "i"}
+{"p": "sleipnir", "f": "i"}
+{"p": "slimerjs", "f": "i"}
+{"p": "slimerjs\\/(\\d+(\\.?_?\\d+)+)", "f": "i"}
+{"p": "stretch|:\\s*\\w+\\-(?:conte|avail)", "f": ""}
+{"p": "swing", "f": "i"}
+{"p": "tablet(?! pc)", "f": "i"}
+{"p": "tizen", "f": "i"}
+{"p": "tizen[/\\s](\\d+(\\.\\d+)*)", "f": "i"}
+{"p": "trident", "f": "i"}
+{"p": "trident\\/(\\d+(\\.?_?\\d+)+)", "f": "i"}
+{"p": "ucbrowser", "f": "i"}
+{"p": "user-default-pictures\\/[a-z0-9-]+?-profile_image-.+\\.jpg$", "f": "i"}
+{"p": "version\\/(\\d+(\\.?_?\\d+)+)", "f": "i"}
+{"p": "vivaldi", "f": "i"}
+{"p": "vivaldi\\/(\\d+(\\.?_?\\d+)+)", "f": "i"}
+{"p": "w(?:eb)?[o0]sbrowser\\/(\\d+(\\.?_?\\d+)+)", "f": "i"}
+{"p": "webkit\\/(\\d+(\\.?_?\\d+)+)", "f": "i"}
+{"p": "windows ", "f": "i"}
+{"p": "windows phone", "f": "i"}
+{"p": "windows phone (?:os)?\\s?(\\d+(\\.\\d+)*)", "f": "i"}
+{"p": "y", "f": "g"}
+{"p": "yabrowser", "f": "i"}
+{"p": "yes", "f": "i"}
+{"p": "zoo|gra", "f": ""}
+{"p": "{height}", "f": "g"}
+{"p": "{width}", "f": "g"}

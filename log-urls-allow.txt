@@ -1,0 +1,8 @@
+# path, statement, reason, separated by tabs
+webkit/port/Source/WebCore/platform/wiiu/TlsAiaWiiU.cpp	TLS_AIA_LOG("tls: no intermediate for %s from %s: %s\n", host, url.c_str(), problem)	the URL is a certificate's issuer address, public and built into the cert
+wiiu/SpotifyConnectU/src/EngineThread.cpp	logLine(LogLevel::Error, "load: failed %s: %s", url.c_str(), error.c_str())	the app only loads its own fixed local pages, no query token
+wiiu/SpotifyConnectU/src/EngineThread.cpp	logLine(LogLevel::Error, "load: %s didn't load: %s", url.c_str(), error.c_str())	the app only loads its own fixed local pages, no query token
+wiiu/SpotifyConnectU/src/EngineThread.cpp	logLine("load: no window for %s", url.c_str())	the app only loads its own fixed local pages, no query token
+wiiu/SpotifyConnectU/src/EngineThread.cpp	logLine(LogLevel::Error, "gamepad page: failed %s: %s", url.c_str(), error.c_str())	the app only loads its own fixed local pages, no query token
+wiiu/SpotifyConnectU/src/EngineThread.cpp	logLine(LogLevel::Error, "gamepad page: %s didn't load: %s", url.c_str(), error.c_str())	the app only loads its own fixed local pages, no query token
+wiiu/SpotifyConnectU/src/EngineThread.cpp	logLine("gamepad page: %dx%d into the GamePad's overlay, load %s", kGamePadPageWidth, kGamePadPageHeight, url.c_str())	the app only loads its own fixed local pages, no query token

@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Console</title></head>
+<body style="font: 32px sans-serif; margin: 40px">
+<div id="box" class="card wide">Console</div>
+<script>
+console.log("plain", 1, true, null, undefined);
+console.log({ a: 1, b: [2, "x"] });
+console.log("array", [1, "two", [3]]);
+console.log("format %s, %d, %i, %f and %o", "text", 4.7, -3.2, 1.5, { k: true });
+console.log("%cstyled", "color: red");
+console.log("percent %% %s", "sign");
+console.log("missing %s and %s", "one");
+console.log("error", new TypeError("bad"));
+console.log("element", document.getElementById("box"));
+console.log("callable", function named() {});
+var cyclic = {};
+cyclic.self = cyclic;
+console.log("cyclic", cyclic);
+console.log("symbol", Symbol("s"));
+console.warn("warned", { level: "warn" });
+console.log("console ready");
+</script>
+</body>
+</html>

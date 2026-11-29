@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>WOFF2</title>
+<style>
+    @font-face { font-family: "BiscottiWebTest"; src: url("web-woff2.woff2") format("woff2"); }
+    body { margin: 40px; font: 32px sans-serif; }
+    #probe { font: 40px "BiscottiWebTest", monospace; }
+</style>
+</head>
+<body>
+<p><span id="probe">AAAA</span></p>
+<script>
+// web-woff2.woff2 has one glyph, a square for A, one and a half em wide, so four of them at 40px
+// come to 240px. Any other font gets something else.
+document.fonts.load('40px "BiscottiWebTest"').then(function (faces) {
+    var width = document.getElementById("probe").getBoundingClientRect().width;
+    console.log("woff2 " + faces.length + " " + Math.round(width));
+}, function (error) {
+    console.log("woff2 failed " + error);
+});
+</script>
+</body>
+</html>

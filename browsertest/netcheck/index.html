@@ -1,0 +1,214 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>netcheck</title>
+<style>
+body { font: 16px sans-serif; margin: 16px; background: #fff; color: #111; }
+table { border-collapse: collapse; }
+td { padding: 2px 10px; border-bottom: 1px solid #ccc; }
+.pass { color: #070; } .fail { color: #b00; } .note { color: #a60; }
+</style>
+</head>
+<body>
+<h1>netcheck</h1>
+<p id="summary">running</p>
+<table id="rows"></table>
+<script>
+// WebSocket, fetch streaming, timeouts and EventSource against server.mjs on the same host. Each row
+// is pass, fail or note, and goes to the page's console as "netcheck row:", so log.txt carries it.
+// Plain ES2017.
+(function () {
+    'use strict';
+    var rows = [];
+    window.netcheck = { done: false, rows: rows };
+
+    function add(name, state, note) {
+        rows.push([name, state, note || '']);
+        var row = document.createElement('tr');
+        row.innerHTML = '<td></td><td class="' + state + '"></td><td></td>';
+        row.cells[0].textContent = name;
+        row.cells[1].textContent = state;
+        row.cells[2].textContent = note || '';
+        document.getElementById('rows').appendChild(row);
+        console.log('netcheck row: ' + state + ' ' + name + (note ? ' (' + note + ')' : ''));
+    }
+
+    function deadline(ms, promise) {
+        return Promise.race([promise, new Promise(function (resolve, reject) {
+            setTimeout(function () { reject(new Error('no answer in ' + ms + ' ms')); }, ms);
+        })]);
+    }
+
+    var wsBase = (location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/ws';
+
+    function socket(binaryType) {
+        return new Promise(function (resolve, reject) {
+            var ws = new WebSocket(wsBase);
+            if (binaryType)
+                ws.binaryType = binaryType;
+            ws.onopen = function () { resolve(ws); };
+            ws.onerror = function () { reject(new Error('error before open')); };
+        });
+    }
+
+    function reply(ws, data) {
+        return new Promise(function (resolve) {
+            ws.onmessage = function (event) { resolve(event.data); };
+            ws.send(data);
+        });
+    }
+
+    var checks = [
+        ['WebSocket text echo', async function () {
+            var ws = await socket();
+            var answer = await reply(ws, 'hello');
+            ws.close();
+            return answer === 'hello' ? '' : 'got ' + answer;
+        }],
+        ['WebSocket binary echo', async function () {
+            var ws = await socket('arraybuffer');
+            var bytes = new Uint8Array(256);
+            for (var i = 0; i < 256; i++)
+                bytes[i] = i;
+            var answer = new Uint8Array(await reply(ws, bytes));
+            ws.close();
+            for (var j = 0; j < 256; j++) {
+                if (answer[j] !== j)
+                    return 'byte ' + j + ' is ' + answer[j];
+            }
+            return answer.length === 256 ? '' : answer.length + ' bytes';
+        }],
+        ['WebSocket blob echo', async function () {
+            var ws = await socket();
+            var answer = await reply(ws, new Uint8Array(1000));
+            ws.close();
+            return answer instanceof Blob && answer.size === 1000 ? '' : 'got ' + Object.prototype.toString.call(answer);
+        }],
+        ['WebSocket 200 KB message', async function () {
+            var ws = await socket();
+            var text = new Array(200001).join('a');
+            var answer = await reply(ws, text);
+            ws.close();
+            return answer.length === text.length ? '' : answer.length + ' chars back';
+        }],
+        ['WebSocket close from the server', async function () {
+            var ws = await socket();
+            var event = await new Promise(function (resolve) {
+                ws.onclose = resolve;
+                ws.send('close 4001 bye');
+            });
+            return event.code === 4001 && event.reason === 'bye' && event.wasClean ? '' : 'code ' + event.code + ' reason ' + event.reason + ' clean ' + event.wasClean;
+        }],
+        ['WebSocket six at once', async function () {
+            var opened = 0;
+            var sockets = [];
+            await Promise.all([0, 1, 2, 3, 4, 5].map(function () {
+                return deadline(3000, socket()).then(function (ws) { opened++; sockets.push(ws); }, function () { });
+            }));
+            sockets.forEach(function (ws) { ws.close(); });
+            return { note: opened + ' of 6 opened in 3 s' };
+        }],
+        ['fetch body streams', async function () {
+            var start = performance.now();
+            var response = await fetch('/chunks', { cache: 'no-store' });
+            var reader = response.body.getReader();
+            var times = [];
+            var bytes = 0;
+            for (;;) {
+                var part = await reader.read();
+                if (part.done)
+                    break;
+                times.push(performance.now() - start);
+                bytes += part.value.length;
+            }
+            var spread = Math.round(times[times.length - 1] - times[0]);
+            if (bytes < 4000)
+                return bytes + ' bytes';
+            if (spread < 500)
+                return { note: 'whole body at once, ' + times.length + ' reads' };
+            return '';
+        }],
+        ['TextDecoderStream', async function () {
+            var response = await fetch('/chunks', { cache: 'no-store' });
+            var reader = response.body.pipeThrough(new TextDecoderStream()).getReader();
+            var text = '';
+            for (;;) {
+                var part = await reader.read();
+                if (part.done)
+                    break;
+                text += part.value;
+            }
+            return text.split('\n').length === 5 ? '' : text.length + ' chars';
+        }],
+        ['AbortSignal.timeout', async function () {
+            var signal = AbortSignal.timeout(500);
+            try {
+                await fetch('/slow', { signal: signal });
+                return 'answered';
+            } catch (e) {
+                if (e.name === 'TimeoutError')
+                    return '';
+                // WebKit's fetch rejects with its own AbortError and keeps the TimeoutError as the reason.
+                if (signal.reason && signal.reason.name === 'TimeoutError')
+                    return { note: 'fetch rejects with ' + e.name + ', signal.reason is TimeoutError' };
+                return e.name;
+            }
+        }],
+        ['AbortController', async function () {
+            var controller = new AbortController();
+            setTimeout(function () { controller.abort(); }, 100);
+            try {
+                await fetch('/slow', { signal: controller.signal });
+                return 'answered';
+            } catch (e) {
+                return e.name === 'AbortError' ? '' : e.name;
+            }
+        }],
+        ['fetch POST 1 MiB', async function () {
+            var body = new Uint8Array(1 << 20);
+            var sum = 0;
+            for (var i = 0; i < body.length; i++) {
+                body[i] = i * 7 & 255;
+                sum = (sum + body[i]) >>> 0;
+            }
+            var answer = await (await fetch('/echo', { method: 'POST', body: body })).json();
+            return answer.length === body.length && answer.sum === sum ? '' : JSON.stringify(answer);
+        }],
+        ['EventSource', async function () {
+            var source = new EventSource('/events');
+            var data = [];
+            await new Promise(function (resolve) {
+                source.onmessage = function (event) { data.push(event.data); };
+                source.addEventListener('done', resolve);
+            });
+            source.close();
+            return data.join(',') === 'event 0,event 1,event 2' ? '' : data.join(',');
+        }],
+    ];
+
+    (async function () {
+        for (var i = 0; i < checks.length; i++) {
+            var name = checks[i][0];
+            try {
+                var result = await deadline(8000, checks[i][1]());
+                if (result && result.note)
+                    add(name, 'note', result.note);
+                else
+                    add(name, result ? 'fail' : 'pass', result);
+            } catch (e) {
+                add(name, 'fail', e.message || String(e));
+            }
+        }
+        var counts = { pass: 0, fail: 0, note: 0 };
+        rows.forEach(function (row) { counts[row[1]]++; });
+        var summary = 'netcheck: ' + rows.length + ' rows, ' + counts.pass + ' pass, ' + counts.fail + ' fail, ' + counts.note + ' note';
+        document.getElementById('summary').textContent = summary;
+        console.log(summary);
+        window.netcheck.done = true;
+    })();
+})();
+</script>
+</body>
+</html>

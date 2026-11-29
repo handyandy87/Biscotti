@@ -1,0 +1,85 @@
+#!/bin/sh
+# The assembler GCC runs for everything the engine builds, found ahead of devkitPPC's through -B.
+# Espresso's cores only keep lwarx/stwcx. atomic between them when the reserved block is flushed
+# with dcbst right before the stwcx., and GCC doesn't put one there. This puts "dcbst rA,rB" in
+# front of every "stwcx. rS,rA,rB" it's handed, inline assembly's too, then runs devkitPPC's own
+# assembler. GCC passes the assembly as the last argument after -o and its file, or on stdin with
+# -pipe. Anything without -o, such as --version, goes straight through.
+#
+# GCC sizes its conditional branches, which reach 32 KiB either way, before this adds four bytes a
+# stwcx., so in a big enough function one can end up out of reach. When the assembler says so, the
+# file goes again with every stwcx. turned into a b of the same size to a stub in subsection 1 of
+# its section, past the end of all of GCC's code there: the dcbst, the stwcx. and a b back. Nothing
+# GCC laid out moves then. That leans on .section being the only section switch around them,
+# which is all GCC writes.
+set -eu
+
+real="${DEVKITPRO:-/opt/devkitpro}/devkitPPC/bin/powerpc-eabi-as"
+
+output=
+input=
+before=
+for arg do
+    [ "$before" = -o ] && output=$arg
+    before=$arg
+done
+[ -n "$output" ] || exec "$real" "$@"
+# The last argument goes when it's the input file, or a - standing for stdin.
+drop=
+if [ "$before" = - ]; then
+    drop=1
+elif [ "$before" != "$output" ] && [ -f "$before" ]; then
+    input=$before
+    drop=1
+fi
+
+tmp=$(mktemp -d "${TMPDIR:-/tmp}/espresso-as.XXXXXX")
+trap 'rm -rf "$tmp"' EXIT
+
+if [ -n "$input" ]; then
+    cp "$input" "$tmp/in.s"
+else
+    cat >"$tmp/in.s"
+fi
+if [ -n "$drop" ]; then
+    count=$#
+    i=0
+    for arg do
+        i=$((i + 1))
+        [ "$i" -eq "$count" ] || set -- "$@" "$arg"
+    done
+    shift "$count"
+fi
+
+sed -E 's/(^|[;:])([[:space:]]*)stwcx\.([[:space:]]+)([^,;#[:space:]]+)[[:space:]]*,[[:space:]]*([^,;#[:space:]]+)[[:space:]]*,[[:space:]]*([^,;#[:space:]]+)/\1\2dcbst \5,\6;\2stwcx.\3\4,\5,\6/g' \
+    <"$tmp/in.s" >"$tmp/fixed.s"
+if "$real" "$@" "$tmp/fixed.s" 2>"$tmp/errors"; then
+    cat "$tmp/errors" >&2
+    exit 0
+fi
+if ! grep -q 'operand out of range' "$tmp/errors"; then
+    cat "$tmp/errors" >&2
+    exit 1
+fi
+
+awk '
+{
+    line = $0
+    out = ""
+    while (match(line, /(^|[;:])[[:space:]]*stwcx\.[[:space:]]+[^,;#[:space:]]+[[:space:]]*,[[:space:]]*[^,;#[:space:]]+[[:space:]]*,[[:space:]]*[^,;#[:space:]]+/)) {
+        pre = substr(line, 1, RSTART - 1)
+        stmt = substr(line, RSTART, RLENGTH)
+        line = substr(line, RSTART + RLENGTH)
+        lead = ""
+        if (substr(stmt, 1, 1) == ";" || substr(stmt, 1, 1) == ":") {
+            lead = substr(stmt, 1, 1)
+            stmt = substr(stmt, 2)
+        }
+        sub(/^[[:space:]]*stwcx\.[[:space:]]+/, "", stmt)
+        split(stmt, reg, /[[:space:]]*,[[:space:]]*/)
+        ++stubs
+        out = out pre lead "\n\tb .Lespresso_stub" stubs "\n.Lespresso_back" stubs ":\n\t.subsection 1\n.Lespresso_stub" stubs ":\n\tdcbst " reg[2] "," reg[3] "\n\tstwcx. " reg[1] "," reg[2] "," reg[3] "\n\tb .Lespresso_back" stubs "\n\t.subsection 0\n"
+    }
+    print out line
+}' <"$tmp/in.s" >"$tmp/stubbed.s"
+"$real" "$@" "$tmp/stubbed.s"

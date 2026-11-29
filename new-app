@@ -1,0 +1,92 @@
+#!/usr/bin/env bash
+# Starts a web app from template/, or a native app from template-native/, as a folder of its own
+# that builds against this checkout.
+#
+#   ./new-app Name [DIR]       DIR is ../Name by default
+#   ./new-app Name --author A  the name the Wii U Menu shows as the author, Name by default
+#   ./new-app Name --native    a native app on the Biscotti core, C++ with no WebKit
+#
+# Name becomes the build target, the .wuhb's name, the Menu title, and in lowercase the app's
+# folder on the SD card. It's letters, digits and hyphens. The new folder's Makefile finds this
+# checkout by a relative path, so keep the two where they are, or change BISCOTTI in the Makefile.
+
+set -euo pipefail
+
+die() { printf 'new-app: %s\n' "$*" >&2; exit 1; }
+usage() { sed -n '2,11p' "$0" >&2; exit 2; }
+
+name=""
+dest=""
+author=""
+native=""
+while [ $# -gt 0 ]; do
+    case "$1" in
+        --author)
+            [ $# -ge 2 ] || usage
+            author=$2
+            shift 2
+            ;;
+        --native)
+            native=1
+            shift
+            ;;
+        -*) usage ;;
+        *)
+            if [ -z "$name" ]; then name=$1; elif [ -z "$dest" ]; then dest=$1; else usage; fi
+            shift
+            ;;
+    esac
+done
+[ -n "$name" ] || usage
+
+[[ "$name" =~ ^[A-Za-z][A-Za-z0-9-]*$ ]] ||
+    die "a name starts with a letter and sticks to letters, digits and hyphens: $name"
+
+here=$(cd "$(dirname "$0")" && pwd)
+template="$here/template"
+template_name=TemplateWebApp
+template_lower=templatewebapp
+if [ -n "$native" ]; then
+    template="$here/template-native"
+    template_name=TemplateNativeApp
+    template_lower=templatenativeapp
+fi
+[ -f "$template/Makefile" ] || die "$template isn't here, so this isn't a library checkout"
+[ -n "$dest" ] || dest="$here/../$name"
+[ ! -e "$dest" ] || die "$dest already exists"
+[ -n "$author" ] || author=$name
+
+folder=$(printf '%s' "$name" | tr 'A-Z' 'a-z')
+# From the new folder to this checkout, so the two can move together.
+mkdir -p "$dest"
+dest=$(cd "$dest" && pwd)
+biscotti=$(python3 -c 'import os,sys; print(os.path.relpath(sys.argv[1], sys.argv[2]))' "$here" "$dest")
+
+(cd "$template" && find . -type f ! -path './build/*' ! -name '*.wuhb' | sort) | while IFS= read -r file; do
+    file=${file#./}
+    mkdir -p "$dest/$(dirname "$file")"
+    if ! grep -Iq . "$template/$file"; then
+        cp "$template/$file" "$dest/$file"
+        continue
+    fi
+    sed -e "s/$template_name/$name/g" -e "s/$template_lower/$folder/g" "$template/$file" >"$dest/$file"
+done
+
+sed -i.bak -E \
+    -e "s|^(BISCOTTI[[:space:]]*:=[[:space:]]*)\\\$\\(TOPDIR\\)/\\.\\.\$|\\1\$(TOPDIR)/$biscotti|" \
+    -e "s|^(AUTHOR[[:space:]]*:=[[:space:]]*).*\$|\\1$author|" "$dest/Makefile"
+rm -f "$dest/Makefile.bak"
+grep -q "^BISCOTTI[[:space:]]*:=[[:space:]]*\$(TOPDIR)/$biscotti\$" "$dest/Makefile" ||
+    die "couldn't point BISCOTTI in $dest/Makefile at $here"
+if grep -rqIE "$template_name|$template_lower" "$dest"; then
+    die "$dest still mentions $template_name somewhere"
+fi
+
+printf '%s is ready in %s.\n' "$name" "$dest"
+if [ -n "$native" ]; then
+    printf 'Check its syntax with nothing built: make -C %s syntax\n' "$dest"
+    printf 'Build the libraries once, then the app: make -C %s deps all\n' "$dest"
+else
+    printf 'Check its syntax with no engine build: make -C %s syntax\n' "$dest"
+    printf 'Build it, engine and app: make -C %s\n' "$dest"
+fi

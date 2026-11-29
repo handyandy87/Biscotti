@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><title>CORS</title></head>
+<body style="font: 32px sans-serif; margin: 40px">
+<p>CORS</p>
+<script>
+// Each request logs "<name> <status>", or "<name> error" when the engine turns it down.
+function send(name, method, headers, body) {
+    var request = new XMLHttpRequest();
+    request.open(method, "https://httpbin.org/anything");
+    for (var header in headers)
+        request.setRequestHeader(header, headers[header]);
+    request.onload = function () { console.log(name + " " + request.status); };
+    request.onerror = function () { console.log(name + " error"); };
+    request.send(body);
+}
+send("simple", "GET", {}, null);
+send("preflighted", "POST", { "Content-Type": "application/json", "X-Biscotti Web": "1" }, "{}");
+var worker = new Worker(URL.createObjectURL(new Blob([
+    "var request = new XMLHttpRequest();" +
+    "request.open('POST', 'https://httpbin.org/anything');" +
+    "request.setRequestHeader('Content-Type', 'application/json');" +
+    "request.setRequestHeader('X-Biscotti Web', '1');" +
+    "request.onload = function () { postMessage('worker ' + request.status); };" +
+    "request.onerror = function () { postMessage('worker error'); };" +
+    "request.send('{}');"
+], { type: "text/javascript" })));
+worker.onmessage = function (event) { console.log(event.data); };
+</script>
+</body>
+</html>

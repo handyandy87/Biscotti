@@ -1,0 +1,4 @@
+[Adblock Plus 2.0]
+! browsertest's filter list: one rule that stops the ad images, and an exception for one of them.
+adblock-ad
+@@adblock-ad-kept.png

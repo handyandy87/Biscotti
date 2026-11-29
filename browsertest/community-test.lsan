@@ -1,0 +1,5 @@
+# LeakSanitizer suppressions for community-test.
+# When the app exits with the Community thread stuck in a library call, the Service leaves that
+# thread running with its Thread, the state and its stack, since freeing them under it would be
+# a use-after-free. That happens once, at the exit.
+leak:Biscotti::Community::Service::startThread

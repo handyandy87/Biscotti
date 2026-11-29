@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>TemplateWebApp</title>
+<meta name="viewport" content="width=device-width">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<header>
+  <h1>TemplateWebApp</h1>
+  <p id="version">version unknown</p>
+</header>
+<main>
+  <section>
+    <h2>Engine features</h2>
+    <p id="features">Checking what the engine has...</p>
+    <p><a href="features.html">The whole table</a></p>
+  </section>
+  <section>
+    <h2>window.wiiu</h2>
+    <p id="bridge">Not on this page.</p>
+    <p><button id="exit" type="button" disabled>Back to the Wii U Menu</button></p>
+  </section>
+  <section>
+    <h2>Storage</h2>
+    <dl id="storage"></dl>
+  </section>
+  <section>
+    <h2>Log</h2>
+    <p>Each line here also goes to the system log and to log.txt in the app's folder.</p>
+    <p><button id="log" type="button">Write a log line</button></p>
+    <ol id="lines"></ol>
+  </section>
+</main>
+<iframe id="probe" src="features.html" title="Feature probe" hidden></iframe>
+<script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,25 @@
+Biscotti, license and third-party notices
+
+Biscotti is the web engine and the shared layers under the apps: the Wii U embedding in port/, the
+screen in present/, the player in media/, the compatibility library in deps/compat, and the test
+apps in this folder (webtest, browsertest, jsctest and the rest). It is free software under the GNU
+General Public License version 3 (LICENSE here, licenses/GPL-3.0.txt in an app's tree). An app that
+links it is a combined work and is GPL-3.0 too.
+
+Files that came from somewhere else keep their own headers, and those apply to them. That covers the
+WebKit sources the port is laid over, which are under the LGPL 2 and 2.1 and a BSD-style license, and
+media/moonlight, which is moonlight-wiiu by GaryOderNichts under GPL-3.0 (a port of Moonlight
+Embedded, Copyright (C) 2015-2019 Iwan Timmer, GPL-3.0 or later), and the ad filter, ABPFilterParser
+by Brian R. Bondy under the MPL 2.0, compiled from the webkitty checkout as it
+is. The port files and webkitty.patch are changes to WebKit, and the build
+scripts that produce the static libraries are part of the source, so anyone can rebuild WebKit or
+FFmpeg with changes and relink an app.
+
+The build downloads the rest of its source at pinned versions, and fetch.sh checks each download
+against a SHA-256: WebKit (webkitty, at a fixed commit), ICU, and the libraries deps/build.sh
+builds, which are SQLite, libxml2, libpng, libjpeg-turbo, libwebp, FreeType, pixman, fontconfig,
+HarfBuzz, cairo, OpenSSL, libpsl, brotli, WOFF2, nghttp2, curl and FFmpeg, plus dlmalloc for
+libwiiucompat. Their license texts are in wiiu/licenses/ (licenses/ in an exported tree).
+
+The third-party components an app links, with versions, licenses and where their source is, are
+listed in that app's NOTICE: biscottiweb/NOTICE and wiiu/TwitchU/NOTICE.

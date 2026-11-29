@@ -1,0 +1,17 @@
+--- a/src/cairo-ft-font.c
++++ b/src/cairo-ft-font.c
+@@ -73,6 +73,14 @@
+ #include <unistd.h>
+ #elif !defined(access)
+ #define access(p, m) 0
++#endif
++
++#ifdef __WIIU__
++/* libwiiucompat keeps the first answer for each font file, so making a face doesn't wait on the
++ * SD card. The fonts don't come and go while the app runs. */
++int wiiu_access_kept (const char *path, int mode);
++#undef access
++#define access(p, m) wiiu_access_kept (p, m)
+ #endif
+ 
+ /*  FreeType version older than 2.11 does not have the FT_RENDER_MODE_SDF enum value in FT_Render_Mode */

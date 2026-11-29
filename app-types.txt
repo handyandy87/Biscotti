@@ -1,0 +1,15 @@
+# Code area ceilings per app type, in MiB, on the scale check-codearea.py prints (text plus the
+# loader's relocation buffer). Columns: type, base, baseline JIT, DFG, and whether the app type
+# may link WebKit. An app sets CODEAREA_TYPE next to its CODEAREA_*_BUDGET_MIB lines, and its
+# budgets can't be higher than its type's ceiling. check-codearea-test.py reads every CMakeLists
+# for that. Under DEPS_TRIM=0 or JSC_COLD_OS=OFF the link adds the same back to the ceiling it
+# adds to the budget.
+#
+#   native  no WebKit, no JSC: wut, FFmpeg, the shared libraries. Past 12 MiB something big got in.
+#   web     an app on the engine that draws its own page: webtest and the web app template.
+#   engine  an app with its own UI code on top of the engine, the largest of them Biscotti Web.
+#
+# type    base   jit    dfg    webkit
+native    12.0   12.0   12.0   no
+web       51.2   52.2   56.0   yes
+engine    52.0   53.2   56.8   yes

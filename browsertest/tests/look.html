@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Look</title>
+<script src="common.js"></script>
+<style>
+    body { margin: 40px; font: 28px sans-serif; background: white; color: black; }
+    #scroller { width: 300px; height: 100px; overflow: scroll; border: 1px solid gray; }
+    input[type=checkbox], input[type=radio] { width: 32px; height: 32px; }
+    button, select, input[type=search] { font: 28px sans-serif; }
+</style>
+</head>
+<body>
+<p>
+<input id="box" type="checkbox" checked>
+<input type="radio" checked>
+<input type="checkbox" disabled>
+<input type="radio" disabled checked>
+<button>Button</button>
+<button disabled>Disabled</button>
+<select><option>One</option><option>Two</option></select>
+<select style="border: 1px solid gray; border-radius: 0"><option>Bordered</option></select>
+<input type="search" value="search">
+</p>
+<p><a id="link" href="#x">A link</a></p>
+<div id="scroller"><div style="width: 600px; height: 300px"></div></div>
+<script>
+reportRect("box", document.getElementById("box"));
+// The link's letter spacing and the scroll bar's width, which browsertest's style sheet sets.
+function styles() {
+    var scroller = document.getElementById("scroller");
+    console.log("styles " + getComputedStyle(document.getElementById("link")).letterSpacing + " " + (scroller.offsetWidth - scroller.clientWidth - 2));
+}
+console.log("look ready");
+</script>
+</body>
+</html>

@@ -1,0 +1,29 @@
+# WebCore folders that cold-os.sh builds with -Os when WEBKIT_COLD_OS=1. One folder per line,
+# relative to Source/WebCore, no slashes at the ends. A folder the engine doesn't build is harmless.
+# These are code that no page's load, layout, paint or script loop runs through: it is there for
+# the feature, not for speed. Add a folder only after a profile shows nothing in it.
+inspector
+accessibility
+mathml
+xml
+Modules/indexeddb
+Modules/mediastream
+Modules/mediasession
+Modules/webdatabase
+Modules/notifications
+Modules/geolocation
+Modules/speech
+Modules/paymentrequest
+Modules/webauthn
+Modules/cache
+Modules/permissions
+Modules/credentialmanagement
+Modules/encryptedmedia
+Modules/remoteplayback
+Modules/pictureinpicture
+Modules/push-api
+Modules/web-locks
+Modules/webxr
+Modules/mediacapabilities
+Modules/identity
+Modules/applepay

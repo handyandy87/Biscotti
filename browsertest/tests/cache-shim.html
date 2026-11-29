@@ -1,0 +1,146 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Owned cache subset</title>
+<pre id="result">running</pre>
+<script>
+(async function () {
+    'use strict';
+
+    function check(value, name) {
+        if (!value)
+            throw new Error(name);
+    }
+
+    async function rejects(operation, name) {
+        try {
+            await operation();
+        } catch (failure) {
+            check(failure.name === name, 'error name: ' + failure.name);
+            return;
+        }
+        throw new Error('expected ' + name);
+    }
+
+    if (!window.__biscottiCacheShimEnabled) {
+        window.cacheShimResult = 'off';
+        console.log('cache-shim result off');
+        document.getElementById('result').textContent = 'off';
+        return;
+    }
+
+    try {
+        if (!window.biscottiCaches) {
+            await new Promise(function (resolve, reject) {
+                var script = document.createElement('script');
+                script.src = 'cache-shim.js';
+                script.onload = resolve;
+                script.onerror = reject;
+                document.head.appendChild(script);
+            });
+        }
+
+        var storage = window.biscottiCaches;
+        check(storage, 'helper exists');
+
+        var name = 'biscotti-cache-shim-test';
+        var url = 'https://cache-test.invalid/item?q=1';
+        await storage.delete(name);
+        var cache = await storage.open(name);
+        var request = new Request(url + '#first', {
+            headers: { 'Accept-Language': 'en-US' }
+        });
+        await cache.put(request, new Response('first', {
+            status: 201,
+            headers: { Vary: ' Accept-Language ', 'X-Test': 'yes' }
+        }));
+
+        var response = await cache.match(new Request(url + '#second', {
+            headers: { 'Accept-Language': 'en-US' }
+        }));
+        check(response.status === 201, 'status survives');
+        check(response.headers.get('x-test') === 'yes', 'headers survive');
+        check(await response.text() === 'first', 'body survives');
+        check(!await cache.match(new Request(url, {
+            headers: { 'Accept-Language': 'fr' }
+        })), 'vary mismatch');
+        check(await cache.match(url, { ignoreVary: true }), 'ignore vary');
+        check(await cache.match('https://cache-test.invalid/item?q=2',
+            { ignoreSearch: true, ignoreVary: true }), 'ignore search');
+
+        var post = new Request(url, { method: 'POST' });
+        check(!await cache.match(post, { ignoreVary: true }), 'method mismatch');
+        check(await cache.match(post, {
+            ignoreMethod: true, ignoreVary: true
+        }), 'ignore method');
+
+        await rejects(function () {
+            return cache.put(post, new Response('bad'));
+        }, 'TypeError');
+        await rejects(function () {
+            return cache.put(url, new Response('bad', {
+                headers: { Vary: '*' }
+            }));
+        }, 'TypeError');
+        await rejects(function () {
+            return cache.put(url, new Response('bad', { status: 206 }));
+        }, 'TypeError');
+        await rejects(function () {
+            return cache.put(url, new Response(new Uint8Array(1024 * 1024 + 1)));
+        }, 'QuotaExceededError');
+
+        response = await cache.match(request);
+        check(await response.text() === 'first', 'rejection preserves old entry');
+
+        var secondHandle = await storage.open(name);
+        await secondHandle.put(request, new Response('second', {
+            headers: { Vary: 'Accept-Language' }
+        }));
+        response = await cache.match(request);
+        check(await response.text() === 'second', 'another handle replaces entry');
+        check((await cache.keys()).length === 1, 'replacement has one key');
+        check((await storage.keys()).indexOf(name) >= 0, 'cache name is listed');
+        check(await storage.match(request, { cacheName: name }),
+            'storage match finds entry');
+
+        await Promise.all([
+            cache.put('https://cache-test.invalid/a', new Response('a')),
+            secondHandle.put('https://cache-test.invalid/b', new Response('b'))
+        ]);
+        check((await cache.keys()).length === 3, 'concurrent puts survive');
+        check(await cache.delete(url, { ignoreVary: true }), 'entry delete');
+        check(!await cache.match(request), 'deleted entry is missing');
+
+        await storage.delete('biscotti-cache-quota-test');
+        var quotaCache = await storage.open('biscotti-cache-quota-test');
+        for (var i = 0; i < 7; i++)
+            await quotaCache.put('https://cache-test.invalid/quota/' + i,
+                new Response(new Uint8Array(1024 * 1024)));
+        await rejects(function () {
+            return quotaCache.put('https://cache-test.invalid/quota/7',
+                new Response(new Uint8Array(1024 * 1024)));
+        }, 'QuotaExceededError');
+        check((await quotaCache.keys()).length === 7, 'quota rejection is atomic');
+        await storage.delete('biscotti-cache-quota-test');
+
+        await storage.delete(name);
+        await rejects(function () {
+            return cache.keys();
+        }, 'InvalidStateError');
+
+        var persistent = await storage.open('biscotti-cache-persistence-test');
+        var sentinel = 'https://cache-test.invalid/persistent';
+        var previous = await persistent.match(sentinel);
+        var persisted = previous && await previous.text() === 'persisted-v1';
+        await persistent.put(sentinel, new Response('persisted-v1'));
+        console.log('cache-shim persistence ' + (persisted ? 'pass' : 'seeded'));
+
+        window.cacheShimResult = 'pass';
+        console.log('cache-shim result pass');
+        document.getElementById('result').textContent = 'pass';
+    } catch (failure) {
+        window.cacheShimResult = 'fail';
+        console.log('cache-shim result fail ' + failure.name + ' ' + failure.message);
+        document.getElementById('result').textContent = String(failure);
+    }
+})();
+</script>

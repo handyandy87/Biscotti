@@ -1,0 +1,25 @@
+# FFmpeg's codec sets. The console and Mac builds enable the full set, and build.sh compiles
+# FFmpeg's registration lists once per set into build/deps-wiiu/lib/ffmpeg-sets/<set>/, so an app
+# that links a set's three objects ahead of the libraries registers only those decoders, demuxers
+# and parsers. An app that links none registers the full set.
+#
+# One set a line: the name, then FFmpeg's names after decoder:, demuxer: and parser:. The full set
+# has to name everything any other set names.
+#
+# web: AAC for stream audio and MP3 for decodeAudioData.
+# today: web plus AC-3 and E-AC-3.
+# vod: today plus the transport stream and Matroska demuxers, for a media server's direct play of
+# .ts and .mkv files with H.264, which goes to the console's decoder with no parser. Matroska is
+# about 49 KB of code area.
+# connect: Ogg Vorbis.
+# tier2 and full: today plus MPEG-2 video, with the program and transport stream demuxers for
+# .mpg, .vob and .ts files. A program stream's video is named by probing its bytes with the
+# elementary stream demuxer, so that's in too. They also have Opus, FLAC and Vorbis, in MP4, in
+# Ogg and as raw FLAC files, which is about 170 KB of code area. tier2 has no WebM: Matroska's
+# demuxer is another 49 KB for audio-only files. full has it, since vod does.
+web    decoder: aac mp3float           demuxer: mov aac mp3           parser: aac mpegaudio
+today  decoder: aac mp3float ac3 eac3  demuxer: mov aac mp3 ac3 eac3  parser: aac mpegaudio ac3
+vod    decoder: aac mp3float ac3 eac3  demuxer: mov aac mp3 ac3 eac3 mpegts matroska  parser: aac mpegaudio ac3
+connect decoder: vorbis  demuxer: ogg  parser: vorbis
+tier2  decoder: aac mp3float ac3 eac3 mpeg2video opus flac vorbis  demuxer: mov aac mp3 ac3 eac3 mpegps mpegts mpegvideo ogg flac  parser: aac mpegaudio ac3 mpegvideo opus flac vorbis
+full   decoder: aac mp3float ac3 eac3 mpeg2video opus flac vorbis  demuxer: mov aac mp3 ac3 eac3 mpegps mpegts mpegvideo ogg flac matroska  parser: aac mpegaudio ac3 mpegvideo opus flac vorbis

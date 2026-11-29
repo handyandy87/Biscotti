@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><title>TLS edges</title></head>
+<body style="font: 32px sans-serif; margin: 40px">
+<p>TLS edges</p>
+<script>
+// Each load logs "<name> loaded" or "<name> blocked". The page is https, so an http image is mixed
+// content: the engine fetches it over https, and a script or a frame over http is refused.
+function load(name, element, url) {
+    element.onload = function () { console.log(name + " loaded"); };
+    element.onerror = function () { console.log(name + " blocked"); };
+    element.src = url;
+    document.body.appendChild(element);
+}
+// A server that leaves out its intermediate certificate: loads only with the AIA fetch.
+load("incomplete", new Image(), "https://incomplete-chain.badssl.com/icons/favicon-green.ico");
+// An http image on this https page.
+load("mixed-image", new Image(), "http://httpbin.org/image/png");
+// An http script on this https page.
+load("mixed-script", document.createElement("script"), "http://httpbin.org/anything");
+</script>
+</body>
+</html>

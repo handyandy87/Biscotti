@@ -1,0 +1,17 @@
+# Raw typed array accessors that don't read elements as swapped numbers. check-typedarray-sites.py
+# reads this. One entry per line: a path under Source/, a tab, and a fragment of the line.
+#
+# Address only. The swapped branch follows and goes through the swap helpers.
+Source/JavaScriptCore/runtime/AtomicsObject.cpp	auto* ptr = typedArray->typedVector() + accessIndex;
+#
+# Behind an if that excludes swapped storage, so the elements copy as they are.
+Source/JavaScriptCore/runtime/JSGenericTypedArrayViewInlines.h	spanReinterpretCast<uint16_t>(typedSpan()
+Source/JavaScriptCore/runtime/JSGenericTypedArrayViewInlines.h	spanReinterpretCast<uint32_t>(typedSpan()
+Source/JavaScriptCore/runtime/JSGenericTypedArrayViewInlines.h	WTF::copyElements(typedSpan().subspan(offset), std::span<const double>
+#
+# The flip-off path, after a return that takes the swapped case through native copies.
+Source/WebCore/Modules/webaudio/BiquadFilterNode.cpp	getFrequencyResponse(length, frequencyHz->typedSpan()
+Source/WebCore/Modules/webaudio/IIRFilterNode.cpp	getFrequencyResponse(expectedLength, frequencyHz.typedSpan()
+#
+# Taken as is only when storage isn't swapped. A swapped run copies it into a native bus.
+Source/WebCore/Modules/webaudio/ConvolverNode.cpp	channelData(i)->typedMutableSpan().first(bufferLength)

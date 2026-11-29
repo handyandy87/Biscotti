@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Bridge</title></head>
+<body style="font: 32px sans-serif; margin: 40px">
+<div id="out">Bridge</div>
+<script>
+// What this page gets as window.wiiu, one console line for each part.
+var names = ["player", "player.live", "player.vod", "player.seek", "player.quality", "player.ads", "keyboard",
+    "gamepad", "gamepad.touch", "gamepad.buttons", "storage", "storage.cookies", "storage.localStorage",
+    "storage.indexedDB", "storage.persistent", "mappedHosts", "video", "playbackRate", "mediaSource", "matroska", "webAudio", "compositing", "discovery",
+    "discovery.ports", "nothing.here"];
+var playerMembers = ["attach", "detach", "load", "unload", "play", "pause", "seek", "setQuality", "volume", "muted",
+    "state", "paused", "currentTime", "duration", "buffered", "qualities", "quality", "autoQuality", "videoWidth",
+    "videoHeight", "error", "ad"];
+var discoveryMembers = ["version", "running", "start", "stop"];
+
+function report() {
+    var wiiu = window.wiiu;
+    if (!wiiu) {
+        console.log("bridge none " + location.origin);
+        return;
+    }
+    console.log("bridge version " + wiiu.version);
+    console.log("bridge parts " + wiiu.version.major + " " + wiiu.version.minor + " " + wiiu.version.patch);
+    console.log("bridge capabilities " + JSON.stringify(wiiu.capabilities));
+    console.log("bridge has " + names.map(function (name) { return name + "=" + wiiu.has(name); }).join(" "));
+
+    var fixed = Object.isFrozen(wiiu.capabilities) && Object.isFrozen(wiiu.version);
+    var video = wiiu.capabilities.video;
+    var cookies = wiiu.capabilities.storage && wiiu.capabilities.storage.cookies;
+    try {
+        wiiu.capabilities.video = !video;
+        if (wiiu.capabilities.storage)
+            wiiu.capabilities.storage.cookies = !cookies;
+        wiiu.version = null;
+        delete wiiu.has;
+    } catch (e) {
+    }
+    fixed = fixed && wiiu.capabilities.video === video && (!wiiu.capabilities.storage || wiiu.capabilities.storage.cookies === cookies)
+        && wiiu.version && typeof wiiu.has == "function";
+    console.log("bridge fixed " + fixed);
+
+    if (wiiu.player) {
+        var missing = playerMembers.filter(function (name) { return !(name in wiiu.player); });
+        console.log("bridge player " + (missing.length ? "missing " + missing.join(" ") : "all there"));
+    } else
+        console.log("bridge player none");
+
+    // A start the app's ports refuse, then a short Jellyfin run that ends in done or error.
+    var discovery = wiiu.discovery;
+    if (discovery) {
+        var gone = discoveryMembers.filter(function (name) { return !(name in discovery); });
+        console.log("bridge discovery " + (gone.length ? "missing " + gone.join(" ") : "all there"));
+        console.log("bridge discovery refused " + (discovery.start({ port: 1, probe: "x" }) === false));
+        discovery.onevent = function (type, detail) {
+            console.log("bridge discovery event " + type + " " + JSON.stringify(detail));
+        };
+        var started = discovery.start({ protocol: "udp-json", port: 7359, probe: "Who is JellyfinServer?", timeoutMs: 500 });
+        console.log("bridge discovery started " + started + " " + discovery.running);
+    } else
+        console.log("bridge discovery none");
+    document.getElementById("out").textContent = "window.wiiu " + wiiu.version;
+}
+
+report();
+</script>
+</body>
+</html>

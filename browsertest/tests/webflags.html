@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Web flags</title>
+<meta name="color-scheme" content="light dark">
+<script src="common.js"></script>
+<style>
+@font-face { font-family: Wv; src: url(variable.ttf); font-weight: 100 900; }
+body { font: 28px sans-serif; margin: 40px }
+.weights { font: 100px/1.1 Wv; letter-spacing: 4px }
+#probe { color-scheme: dark }
+@media (prefers-color-scheme: dark) { #mq { color: #fff } }
+</style></head>
+<body>
+<p>Web flags</p>
+<div class="weights">
+<div style="font-weight: 100">IIII.</div>
+<div style="font-weight: 400">IIII.</div>
+<div style="font-weight: 900">IIII.</div>
+</div>
+<canvas id="visible" width="200" height="100" style="border: 1px solid"></canvas>
+<canvas id="bars" width="120" height="120" style="border: 1px solid"></canvas>
+<p id="probe">color-scheme</p>
+<p id="mq">media</p>
+<pre id="out" style="font: 20px monospace"></pre>
+<script>
+var out = document.getElementById("out");
+function say(line) {
+    console.log(line);
+    out.appendChild(document.createTextNode(line + "\n"));
+}
+
+// How many dark pixels the bar covers in one row, at a weight.
+function barWidth(weight) {
+    var c = document.getElementById("bars");
+    var g = c.getContext("2d");
+    g.fillStyle = "#fff";
+    g.fillRect(0, 0, c.width, c.height);
+    g.fillStyle = "#000";
+    g.font = weight + " 100px Wv";
+    g.fillText("I", 0, 100);
+    var row = g.getImageData(0, 60, c.width, 1).data;
+    var dark = 0;
+    for (var i = 0; i < row.length; i += 4)
+        if (row[i] < 128)
+            dark++;
+    return dark;
+}
+
+function variableFonts() {
+    var started = performance.now();
+    return document.fonts.load("900 100px Wv", "I").then(function () {
+        var w100 = barWidth(100), w400 = barWidth(400), w900 = barWidth(900);
+        say("variable bar " + w100 + " " + w400 + " " + w900);
+        say("variable result " + (w100 < w400 && w400 < w900 ? "varies" : "fixed"));
+        var rows = document.querySelectorAll(".weights div");
+        say("variable widths " + rows[0].offsetWidth + " " + rows[1].offsetWidth + " " + rows[2].offsetWidth);
+        say("variable ms " + Math.round(performance.now() - started));
+    });
+}
+
+function offscreen() {
+    if (typeof OffscreenCanvas !== "function") {
+        say("offscreen status missing");
+        return;
+    }
+    var started = performance.now();
+    var off = new OffscreenCanvas(200, 100);
+    var g = off.getContext("2d");
+    g.fillStyle = "rgb(255, 0, 0)";
+    g.fillRect(0, 0, 200, 100);
+    g.fillStyle = "rgb(0, 0, 255)";
+    g.fillRect(100, 0, 100, 100);
+    var bitmap = off.transferToImageBitmap();
+    var visible = document.getElementById("visible");
+    var v = visible.getContext("2d");
+    v.drawImage(bitmap, 0, 0);
+    var left = v.getImageData(50, 50, 1, 1).data;
+    var right = v.getImageData(150, 50, 1, 1).data;
+    say("offscreen status present");
+    say("offscreen pixels " + left[0] + "," + left[1] + "," + left[2] + " " + right[0] + "," + right[1] + "," + right[2]);
+    say("offscreen ms " + Math.round(performance.now() - started));
+}
+
+function darkMode() {
+    say("dark scheme " + (window.CSS && CSS.supports("color-scheme", "dark") ? "supported" : "unsupported"));
+    say("dark computed " + getComputedStyle(document.getElementById("probe")).colorScheme);
+    say("dark query " + (window.matchMedia ? "present" : "missing"));
+}
+
+offscreen();
+darkMode();
+variableFonts().then(function () {
+    reportRect("weights", document.querySelector(".weights"));
+    say("webflags ready");
+});
+</script>
+</body>
+</html>

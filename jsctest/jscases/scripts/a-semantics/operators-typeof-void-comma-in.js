@@ -1,0 +1,43 @@
+function test() {
+    var r = [];
+    r.push(typeof 1, typeof "s", typeof true, typeof undefined, typeof null, typeof {}, typeof [], typeof function () {}, typeof class {}, typeof Symbol(), typeof 1n, typeof new Number(1), typeof Math, typeof JSON, typeof undeclared, typeof typeof 1, typeof void 0, typeof NaN, typeof (() => 1), typeof async function () {}, typeof function* () {}, typeof new Proxy(function () {}, {}), typeof new Proxy({}, {}), typeof Object, typeof new Date(0), typeof /x/, typeof Date());
+    r.push(void 0, void "x", void (1 + 2), (1, 2, 3), (function () { return (1, 2); })(), [(0, 5)][0], (0, function () { return this === undefined || this === globalThis; })());
+    var a = 1;
+    r.push((a = 2, a + 1), a, a++ + ++a, a, a-- - --a, a, -a, +a, ~a, !a, - -a, + +a, - +a, ~~a, !!a, a ** 2, a ** -1);
+    var o = { x: 1, y: { z: 2 }, 3: "three", "a b": 4 };
+    r.push("x" in o, "toString" in o, 3 in o, "3" in o, "a b" in o, "z" in o.y, "nope" in o, delete o.x, "x" in o, delete o.nope, delete o.y.z, JSON.stringify(o));
+    r.push(1 < 2 < 3, 3 > 2 > 1, 1 < 2 == true, 2 == 2 == 2, 1 + 2 + "3", "1" + 2 + 3, 1 + +"2" + 3, 2 ** 3 ** 2, (2 ** 3) ** 2, -(2 ** 2), 7 % 3 * 2, 7 % (3 * 2), 2 + 3 * 4 ** 2 / 8 - 1, 1 << 2 + 1, (1 << 2) + 1, 5 & 3 | 4 ^ 1, 5 & (3 | 4) ^ 1, 6 >> 1 << 1, -7 >> 1, -7 >>> 28, 1 || 2 && 0, (1 || 2) && 0, (0 || null) ?? "x");
+    var t = 5;
+    r.push(t > 3 ? t < 10 ? "mid" : "big" : "small", t > 3 && "yes", t < 3 && "yes", t < 3 || "no", t ? t ? "a" : "b" : "c", (t = 0) ? 1 : 2, t);
+    var x = 10, y = 3;
+    x += y; r.push(x);
+    x -= y; r.push(x);
+    x *= y; r.push(x);
+    x /= y; r.push(x);
+    x %= y; r.push(x);
+    x **= y; r.push(x);
+    x <<= y; r.push(x);
+    x >>= 1; r.push(x);
+    x >>>= 1; r.push(x);
+    x &= 7; r.push(x);
+    x |= 8; r.push(x);
+    x ^= 5; r.push(x);
+    var s = "a";
+    s += 1; s += null; s += undefined; s += true; s += [1, 2]; s += {}; s += 1n;
+    r.push(s);
+    var i = 0, arr = [10, 20, 30, 40];
+    r.push(arr[i++] + arr[i++] * arr[i++], i, arr[--i], i);
+    var n = null, u;
+    r.push(n?.a, u?.[0], n ?? u ?? "z", (n, u), typeof n?.x, !n, !u);
+    var big = 0;
+    for (var k = 0; k < 100; k++)
+        big += (k % 3 === 0 ? k : k % 3 === 1 ? -k : k * 2) ^ (k << 2) | (k >> 1) & 5;
+    r.push(big);
+    var chained = (1, 2, 3, 4, 5);
+    var objc = { a: { b: { c: [10, 20] } } };
+    objc.a.b.c[1] += objc.a.b.c[0]++;
+    objc["a"]["b"].c[0] *= 2;
+    r.push(chained, JSON.stringify(objc));
+    return r;
+}
+var hot = 40;

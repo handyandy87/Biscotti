@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Popup</title>
+<script src="common.js"></script></head>
+<body style="font: 32px sans-serif; margin: 40px">
+<select id="list" style="font-size: 32px; width: 400px">
+    <option value="google">Google</option>
+    <option value="yahoo" selected>Yahoo!</option>
+    <optgroup label="More">
+        <option value="bing">Bing</option>
+        <option value="gone" disabled>AltaVista</option>
+        <option value="duck">DuckDuckGo</option>
+    </optgroup>
+</select>
+<script>
+var list = document.getElementById("list");
+list.addEventListener("change", function () { console.log("changed " + list.value); });
+reportRect("list", list);
+console.log("popup ready");
+</script>
+</body>
+</html>

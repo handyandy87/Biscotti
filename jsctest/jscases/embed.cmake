@@ -1,0 +1,33 @@
+# Writes JSCASES_CPP: every script under jscases/scripts by its path there, sorted, with runner.js and
+# reference.txt, as jscases-scripts.h declares them. jsctest's CMakeLists.txt includes it, and
+#   cmake -DJSCASES_CPP=<out.cpp> -P jscases/embed.cmake
+# writes the same file on the Mac. expected.txt goes in only with JSCASES_EXPECTED_TEXT on, and is
+# empty otherwise.
+set(corpus_dir "${CMAKE_CURRENT_LIST_DIR}")
+file(GLOB_RECURSE corpus_scripts RELATIVE "${corpus_dir}/scripts" "${corpus_dir}/scripts/*.js")
+list(SORT corpus_scripts)
+set(corpus_parts "#include \"jscases-scripts.h\"\n")
+foreach(part IN ITEMS "runner.js:kJSCasesRunnerJS" "reference.txt:kJSCasesReferenceTXT")
+    string(REPLACE ":" ";" part "${part}")
+    list(GET part 0 part_file)
+    list(GET part 1 part_name)
+    file(READ "${corpus_dir}/${part_file}" part_text)
+    string(APPEND corpus_parts "const char ${part_name}[] = R\"jsctest_jscases(${part_text})jsctest_jscases\";\n")
+endforeach()
+set(expected_text "")
+if(JSCASES_EXPECTED_TEXT)
+    file(READ "${corpus_dir}/expected.txt" expected_text)
+endif()
+string(APPEND corpus_parts "const char kJSCasesExpectedTXT[] = R\"jsctest_jscases(${expected_text})jsctest_jscases\";\n")
+string(APPEND corpus_parts "const JSCasesScript kJSCasesScripts[] = {\n")
+foreach(script IN LISTS corpus_scripts)
+    file(READ "${corpus_dir}/scripts/${script}" script_text)
+    string(APPEND corpus_parts "    { \"${script}\", R\"jsctest_jscases(${script_text})jsctest_jscases\" },\n")
+endforeach()
+list(LENGTH corpus_scripts corpus_count)
+string(APPEND corpus_parts "};\nconst unsigned kJSCasesScriptCount = ${corpus_count};\n")
+file(WRITE "${JSCASES_CPP}" "${corpus_parts}")
+if(NOT CMAKE_SCRIPT_MODE_FILE)
+    list(TRANSFORM corpus_scripts PREPEND "${corpus_dir}/scripts/")
+    set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${corpus_dir}/scripts" "${corpus_dir}/runner.js" "${corpus_dir}/reference.txt" "${corpus_dir}/expected.txt" ${corpus_scripts})
+endif()

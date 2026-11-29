@@ -1,0 +1,11 @@
+# OpenSSL Configure options deps/build.sh adds with DEPS_TRIM=1 (the default), one or more a line.
+# They're what neither curl nor the engine reaches and the shaped hello never names: CMS, time
+# stamps, CMP, SRP, DTLS, the RFC 3779 extensions, DSA, finite field DH, binary curves, the
+# post-quantum signatures, and the ciphers, digests and KDFs only the legacy provider or other
+# countries' suites use. OCSP, CT, zlib, 3DES, ChaCha20 and ML-KEM stay. tlstest/trim-check.sh
+# shows the shaped hello is the same with and without them.
+no-cms no-ts no-cmp no-srp no-dtls no-srtp no-rfc3779
+no-dsa no-dh no-ec2m no-ml-dsa no-slh-dsa
+no-legacy no-idea no-seed no-rc2 no-rc4 no-rc5 no-mdc2 no-whirlpool no-cast no-bf
+no-camellia no-aria no-sm2 no-sm3 no-sm4 no-ocb no-siv
+no-blake2 no-argon2 no-scrypt no-siphash

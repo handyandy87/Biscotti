@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Agent</title></head>
+<body style="font: 32px sans-serif; margin: 40px">
+<p>Agent</p>
+<iframe id="blank"></iframe>
+<script>
+console.log("agent " + navigator.userAgent);
+console.log("platform " + navigator.platform);
+console.log("vendor " + navigator.vendor);
+try {
+    console.log("blank " + document.getElementById("blank").contentWindow.navigator.userAgent);
+} catch (error) {
+    console.log("blank " + error);
+}
+// A data: frame has an origin of its own, so it posts its agent back.
+window.addEventListener("message", function (event) { console.log(event.data); });
+var data = document.createElement("iframe");
+data.src = "data:text/html," + encodeURIComponent("<script>parent.postMessage('data ' + navigator.userAgent, '*')<\/script>");
+document.body.appendChild(data);
+</script>
+</body>
+</html>

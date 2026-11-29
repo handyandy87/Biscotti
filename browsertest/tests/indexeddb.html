@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><title>IndexedDB</title></head>
+<body style="font: 32px sans-serif; margin: 40px">
+<p>IndexedDB</p>
+<script>
+function openDatabase(then) {
+    var request = indexedDB.open("biscottiweb", 1);
+    request.onupgradeneeded = function () { request.result.createObjectStore("kept"); };
+    request.onsuccess = function () { then(request.result); };
+    request.onerror = function () { console.log("record " + request.error); };
+}
+openDatabase(function (database) {
+    var read = database.transaction("kept").objectStore("kept").get("biscottiweb");
+    read.onsuccess = function () { console.log("record " + (read.result || "(none)")); database.close(); };
+});
+// A value of its own under "stamp", for the record that has to last to the next start.
+function readStamp() {
+    openDatabase(function (database) {
+        var read = database.transaction("kept").objectStore("kept").get("stamp");
+        read.onsuccess = function () { console.log("stamp " + (read.result || "(none)")); database.close(); };
+        read.onerror = function () { console.log("stamp " + read.error); };
+    });
+}
+function storeStamp(value) {
+    openDatabase(function (database) {
+        var write = database.transaction("kept", "readwrite");
+        write.objectStore("kept").put(value, "stamp");
+        write.oncomplete = function () { console.log("stamp now " + value); database.close(); };
+        write.onerror = function () { console.log("stamp now " + write.error); };
+    });
+}
+function storeRecord() {
+    openDatabase(function (database) {
+        var write = database.transaction("kept", "readwrite");
+        write.objectStore("kept").put("kept", "biscottiweb");
+        write.oncomplete = function () { console.log("record now kept"); database.close(); };
+    });
+}
+</script>
+</body>
+</html>

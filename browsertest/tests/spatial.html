@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Spatial navigation</title>
+<script src="common.js"></script>
+<style>
+    body { font: 32px sans-serif; margin: 40px; }
+    a { display: inline-block; width: 300px; height: 120px; margin: 20px; background: #eee; }
+</style></head>
+<body>
+<div><a id="a" href="#a">A</a><a id="b" href="#b">B</a><a id="c" href="#c">C</a></div>
+<div><a id="d" href="#d">D</a><a id="e" href="#e">E</a><a id="f" href="#f">F</a></div>
+<script>
+["a", "b", "c", "d", "e", "f"].forEach(function (id) {
+    var link = document.getElementById(id);
+    link.addEventListener("focus", function () { console.log("focus " + id); });
+    reportRect(id, link);
+});
+// What the page sees of the D-pad, for when focus doesn't move.
+document.addEventListener("keydown", function (event) {
+    console.log("keydown " + event.key + " " + (event.keyIdentifier || "") + " on " + (document.activeElement ? document.activeElement.id : ""));
+});
+console.log("viewport " + innerWidth + "x" + innerHeight + " at " + scrollX + "," + scrollY);
+document.getElementById("a").focus();
+console.log("spatial ready");
+</script>
+</body>
+</html>

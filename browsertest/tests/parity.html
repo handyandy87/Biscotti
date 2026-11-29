@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Web parity</title>
+<script src="common.js"></script></head>
+<body style="font: 28px sans-serif; margin: 40px">
+<p>Web parity</p>
+<p><button id="tap" style="font: inherit">Tap</button></p>
+<pre id="out" style="font: 20px monospace"></pre>
+<div style="height: 6000px"></div>
+<img id="lazy" loading="lazy" width="64" height="64" alt="" src="icon.png?lazy">
+<script>
+var out = document.getElementById("out");
+function say(line) {
+    console.log(line);
+    out.appendChild(document.createTextNode(line + "\n"));
+}
+function has(name, yes) {
+    say("feature " + name + " " + (yes ? "present" : "missing"));
+}
+
+has("navigator.permissions", typeof navigator.permissions === "object" && navigator.permissions !== null);
+has("navigator.storage", typeof navigator.storage === "object" && navigator.storage !== null);
+has("navigator.storage.estimate", !!navigator.storage && typeof navigator.storage.estimate === "function");
+has("CompressionStream", typeof CompressionStream === "function");
+has("DecompressionStream", typeof DecompressionStream === "function");
+has("navigator.userActivation", typeof navigator.userActivation === "object" && navigator.userActivation !== null);
+
+function activation(when) {
+    var a = navigator.userActivation;
+    say("activation " + when + " " + (a ? (a.isActive ? 1 : 0) + " " + (a.hasBeenActive ? 1 : 0) : "none"));
+}
+activation("before");
+document.getElementById("tap").addEventListener("click", function () { activation("after"); });
+
+function query(name) {
+    if (!navigator.permissions) { say("permissions " + name + " none"); return Promise.resolve(); }
+    return navigator.permissions.query({ name: name }).then(function (status) {
+        say("permissions " + name + " " + status.state);
+    }, function (error) {
+        say("permissions " + name + " rejected " + error.name);
+    });
+}
+
+function estimate() {
+    if (!navigator.storage || !navigator.storage.estimate) { say("estimate none"); return Promise.resolve(); }
+    return navigator.storage.estimate().then(function (e) {
+        say("estimate usage " + e.usage + " quota " + e.quota);
+    }, function (error) {
+        say("estimate rejected " + error.name);
+    });
+}
+
+function drain(stream) {
+    var reader = stream.getReader();
+    var chunks = [];
+    function next() {
+        return reader.read().then(function (result) {
+            if (result.done) return chunks;
+            chunks.push(result.value);
+            return next();
+        });
+    }
+    return next();
+}
+
+function join(chunks) {
+    var length = 0;
+    chunks.forEach(function (c) { length += c.length; });
+    var all = new Uint8Array(length);
+    var at = 0;
+    chunks.forEach(function (c) { all.set(c, at); at += c.length; });
+    return all;
+}
+
+function pipe(transform, bytes) {
+    var writer = transform.writable.getWriter();
+    writer.write(bytes);
+    writer.close();
+    return drain(transform.readable).then(join);
+}
+
+function compress() {
+    if (typeof CompressionStream !== "function" || typeof DecompressionStream !== "function") {
+        say("compress none");
+        return Promise.resolve();
+    }
+    var text = new Array(40).join("wii u ");
+    var bytes = new TextEncoder().encode(text);
+    return pipe(new CompressionStream("gzip"), bytes).then(function (packed) {
+        return pipe(new DecompressionStream("gzip"), packed).then(function (plain) {
+            say("compress gzip " + bytes.length + " to " + packed.length + " " + (new TextDecoder().decode(plain) === text ? "ok" : "bad"));
+        });
+    }).catch(function (error) {
+        say("compress failed " + error);
+    });
+}
+
+function wait(ms) { return new Promise(function (resolve) { setTimeout(resolve, ms); }); }
+
+function lazy() {
+    var img = document.getElementById("lazy");
+    return wait(1500).then(function () {
+        say("lazy before scroll " + (img.naturalWidth > 0 ? "loaded" : "not loaded"));
+        img.scrollIntoView();
+        return wait(2500);
+    }).then(function () {
+        say("lazy after scroll " + (img.naturalWidth > 0 ? "loaded" : "not loaded"));
+        window.scrollTo(0, 0);
+    });
+}
+
+function finish() {
+    reportRect("tap", document.getElementById("tap"));
+    say("parity ready");
+}
+
+query("geolocation").then(function () { return query("notifications"); })
+    .then(estimate).then(compress).then(function () {
+        if (window.addEventListener && document.readyState !== "complete") {
+            return new Promise(function (resolve) { window.addEventListener("load", resolve); });
+        }
+    }).then(lazy).then(finish);
+</script>
+</body>
+</html>

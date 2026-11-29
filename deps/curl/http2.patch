@@ -1,0 +1,89 @@
+--- a/lib/http2.c
++++ b/lib/http2.c
+@@ -63,12 +63,13 @@
+ #define H2_NW_RECV_CHUNKS       (H2_CONN_WINDOW_SIZE / H2_CHUNK_SIZE)
+ /* on send into TLS, we want to accumulate small frames */
+ #define H2_NW_SEND_CHUNKS       1
+-/* this is how much we want "in flight" for a stream, unthrottled */
+-#define H2_STREAM_WINDOW_SIZE_MAX   (10 * 1024 * 1024)
++/* Safari's 2 MiB for every stream from the first SETTINGS on, so no stream
++ * WINDOW_UPDATE goes out after a request's HEADERS */
++#define H2_STREAM_WINDOW_SIZE_MAX   (2 * 1024 * 1024)
+ /* this is how much we want "in flight" for a stream, initially, IFF
+  * nghttp2 allows us to tweak the local window size. */
+ #if NGHTTP2_HAS_SET_LOCAL_WINDOW_SIZE
+-#define H2_STREAM_WINDOW_SIZE_INITIAL  (64 * 1024)
++#define H2_STREAM_WINDOW_SIZE_INITIAL  H2_STREAM_WINDOW_SIZE_MAX
+ #else
+ #define H2_STREAM_WINDOW_SIZE_INITIAL H2_STREAM_WINDOW_SIZE_MAX
+ #endif
+@@ -82,9 +83,11 @@
+  * the overall connection. Streams might become PAUSED which will block their
+  * received QUOTA in the connection window. If we run out of space, the server
+  * is blocked from sending us any data. See #10988 for an issue with this. */
+-#define HTTP2_HUGE_WINDOW_SIZE (100 * H2_STREAM_WINDOW_SIZE_MAX)
++/* Safari's 10 MiB connection window, a WINDOW_UPDATE of 10420225. That's
++ * five stream windows, so a few paused streams can stall the connection. */
++#define HTTP2_HUGE_WINDOW_SIZE H2_CONN_WINDOW_SIZE
+ 
+-#define H2_SETTINGS_IV_LEN 3
++#define H2_SETTINGS_IV_LEN 4
+ #define H2_BINSETTINGS_LEN 80
+ 
+ struct cf_h2_ctx {
+@@ -216,17 +219,22 @@
+                                 struct Curl_easy *data,
+                                 struct cf_h2_ctx *ctx)
+ {
+-  iv[0].settings_id = NGHTTP2_SETTINGS_MAX_CONCURRENT_STREAMS;
+-  iv[0].value = Curl_multi_max_concurrent_streams(data->multi);
++  /* Safari's settings in Safari's order: ENABLE_PUSH, MAX_CONCURRENT_STREAMS,
++   * INITIAL_WINDOW_SIZE, NO_RFC7540_PRIORITIES. The order is on the wire. */
++  iv[0].settings_id = NGHTTP2_SETTINGS_ENABLE_PUSH;
++  iv[0].value = !!data->multi->push_cb;
+ 
+-  iv[1].settings_id = NGHTTP2_SETTINGS_INITIAL_WINDOW_SIZE;
+-  iv[1].value = cf_h2_initial_win_size(data);
+-  if(ctx)
+-    ctx->initial_win_size = iv[1].value;
+-  iv[2].settings_id = NGHTTP2_SETTINGS_ENABLE_PUSH;
+-  iv[2].value = !!data->multi->push_cb;
++  iv[1].settings_id = NGHTTP2_SETTINGS_MAX_CONCURRENT_STREAMS;
++  iv[1].value = Curl_multi_max_concurrent_streams(data->multi);
+ 
+-  return 3;
++  iv[2].settings_id = NGHTTP2_SETTINGS_INITIAL_WINDOW_SIZE;
++  iv[2].value = cf_h2_initial_win_size(data);
++  if(ctx)
++    ctx->initial_win_size = iv[2].value;
++  iv[3].settings_id = NGHTTP2_SETTINGS_NO_RFC7540_PRIORITIES;
++  iv[3].value = 1;
++
++  return 4;
+ }
+ 
+ static ssize_t populate_binsettings(uint8_t *binsettings,
+@@ -1754,18 +1762,19 @@
+   return result;
+ }
+ 
++/* Safari's weight 256 on stream 0, not exclusive, in every request's HEADERS
++ * unless the user sets one. nghttp2 1.70 only puts it in the frame with
++ * deps/nghttp2/priority.patch. */
+ static int sweight_wanted(const struct Curl_easy *data)
+ {
+-  /* 0 weight is not set by user and we take the nghttp2 default one */
+   return data->set.weight ?
+-    data->set.weight : NGHTTP2_DEFAULT_WEIGHT;
++    data->set.weight : NGHTTP2_MAX_WEIGHT;
+ }
+ 
+ static int sweight_in_effect(const struct Curl_easy *data)
+ {
+-  /* 0 weight is not set by user and we take the nghttp2 default one */
+   return data->state.weight ?
+-    data->state.weight : NGHTTP2_DEFAULT_WEIGHT;
++    data->state.weight : NGHTTP2_MAX_WEIGHT;
+ }
+ 
+ /*

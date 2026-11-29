@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Hit test</title>
+<!-- WebCore only takes icons over HTTP(S) or as data: URLs, so icon.png comes as data here. -->
+<link rel="icon" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAHUlEQVR42mNIcVz6nxLMMAwNIARGDRgZBozAvAAAsLC131f3vUgAAAAASUVORK5CYII=">
+<script src="common.js"></script></head>
+<body style="font: 28px sans-serif; margin: 40px">
+<p><a id="link" href="history-b.html">A link to page B</a></p>
+<p><img id="image" src="icon.png" width="128" height="128" alt="icon"></p>
+<p id="text" style="width: 800px">Biscotti Web stands in for the console's own Internet Browser, with the same buttons, dialogs and settings.</p>
+<script>
+reportRect("link", document.getElementById("link"));
+reportRect("image", document.getElementById("image"));
+reportRect("text", document.getElementById("text"));
+function selectText() { window.getSelection().selectAllChildren(document.getElementById("text")); console.log("selected"); }
+console.log("hittest ready");
+</script>
+</body>
+</html>

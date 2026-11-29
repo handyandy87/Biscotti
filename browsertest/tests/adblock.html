@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Ad blocking</title></head>
+<body style="font: 32px sans-serif; margin: 40px">
+<p>
+<img id="ad" src="adblock-ad.png" width="64" height="64" alt="ad">
+<img id="kept" src="adblock-ad-kept.png" width="64" height="64" alt="kept">
+<img id="photo" src="adblock-photo.png" width="64" height="64" alt="photo">
+</p>
+<script>
+window.addEventListener("load", function () {
+    ["ad", "kept", "photo"].forEach(function (id) {
+        console.log("image " + id + " " + (document.getElementById(id).naturalWidth > 0 ? "loaded" : "stopped"));
+    });
+    console.log("adblock ready");
+});
+</script>
+</body>
+</html>

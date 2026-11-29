@@ -1,0 +1,6 @@
+# SQLite compile options deps/build.sh adds with DEPS_TRIM=1 (the default), one or more a line.
+# They're features nothing here calls, each one safe in the amalgamation: UTF-16 text, the
+# deprecated, tracing, progress, shared cache, get_table and complete APIs, and the JSON functions.
+# make sqlite-trim-test runs the calls the engine makes against a build with them.
+-DSQLITE_OMIT_UTF16 -DSQLITE_OMIT_DEPRECATED -DSQLITE_OMIT_TRACE -DSQLITE_OMIT_PROGRESS_CALLBACK
+-DSQLITE_OMIT_SHARED_CACHE -DSQLITE_OMIT_GET_TABLE -DSQLITE_OMIT_COMPLETE -DSQLITE_OMIT_JSON

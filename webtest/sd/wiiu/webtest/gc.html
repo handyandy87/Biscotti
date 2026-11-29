@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>webtest gc</title>
+<style>
+    body {
+        margin: 0;
+        font-family: sans-serif;
+        background: #6441a5;
+        color: white;
+    }
+    header {
+        padding: 24px 40px;
+        background: #392e5c;
+        font-size: 32px;
+    }
+    main {
+        padding: 32px 40px;
+        font-size: 28px;
+    }
+    #frames {
+        font-size: 64px;
+        font-variant-numeric: tabular-nums;
+    }
+</style>
+</head>
+<body>
+<header>Garbage on the Wii U</header>
+<main>
+    <div id="frames">0</div>
+    <p id="made"></p>
+    <p id="kept"></p>
+</main>
+<script>
+    "use strict";
+
+    // Every frame makes a few thousand short-lived objects and keeps one in a hundred for a while,
+    // so the collector keeps getting work, from its timers as well as from allocation.
+    let frames = 0;
+    let made = 0;
+    let kept = [];
+    function tick() {
+        for (let i = 0; i < 4000; i++) {
+            const item = { index: made + i, label: "item " + (made + i), pair: [i, i * 2] };
+            if (!(i % 100))
+                kept.push(item);
+        }
+        made += 4000;
+        if (kept.length > 20000)
+            kept = kept.slice(kept.length - 10000);
+        frames++;
+        document.getElementById("frames").textContent = frames;
+        document.getElementById("made").textContent = made + " objects made";
+        document.getElementById("kept").textContent = kept.length + " kept";
+        requestAnimationFrame(tick);
+    }
+    requestAnimationFrame(tick);
+</script>
+</body>
+</html>

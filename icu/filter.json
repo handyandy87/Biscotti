@@ -1,0 +1,76 @@
+// ICU data filter for the console's icudt70b.dat. build.sh hands it to ICU's configure as
+// ICU_DATA_FILTER_FILE, which only takes effect when the data builds from the sources that
+// fetch.sh unpacks over src/icu. ICU only strips comments that start a line.
+{
+// The Wii U's system languages, each with its regions and scripts. Intl in any other language
+// falls back to en-US.
+  "localeFilter": {
+    "filterType": "locale",
+    "includeScripts": true,
+    "includelist": ["en", "ja", "fr", "de", "it", "es", "zh", "ko", "nl", "pt", "ru"]
+  },
+  "featureFilters": {
+// WebKit decodes UTF-8, UTF-16, Latin-1 and the single-byte WHATWG encodings itself.
+// TextCodecCJK builds its Shift_JIS, EUC-JP, ISO-2022-JP, Big5, EUC-KR and GBK tables from
+// the first six converters here, and TextCodecICU decodes the rest. A converter WebKit
+// names that isn't here decodes to an empty page.
+    "conversion_mappings": {
+      "filterType": "file-stem",
+      "includelist": [
+        "euc-jp-2007",
+        "windows-950-2000", "ibm-1373_P100-2002",
+        "windows-949-2000", "ibm-1363_P11B-1998",
+        "gb18030",
+        "ibm-912_P100-1995", "ibm-914_P100-1995", "ibm-915_P100-1995", "iso-8859_10-1998",
+        "ibm-921_P100-1995", "iso-8859_14-1998", "ibm-923_P100-1998", "ibm-878_P100-1996",
+        "ibm-5346_P100-1998", "ibm-5347_P100-1998", "ibm-5350_P100-1998", "ibm-9448_X100-2005",
+        "ibm-5354_P100-1998",
+        "macos-0_2-10.2", "macos-7_3-10.2", "macos-6_2-10.4", "macos-29-10.2", "macos-35-10.2"
+      ]
+    },
+// Thai lines only wrap at spaces without thaidict. cjdict only splits CJK words (selection,
+// Intl.Segmenter); CJK line breaking doesn't use it.
+    "brkitr_dictionaries": {
+      "filterType": "file-stem",
+      "includelist": ["thaidict"]
+    },
+// NFC is built into the library. nfkc is for String.prototype.normalize, uts46 for URLs.
+    "normalization": {
+      "filterType": "file-stem",
+      "includelist": ["nfkc", "uts46"]
+    },
+// Nothing calls uspoof, stringprep, transliterators or character names.
+    "confusables": "exclude",
+    "stringprep": "exclude",
+    "translit": "exclude",
+    "unames": "exclude"
+  },
+  "resourceFilters": [
+    {
+// The script entries point at the dictionaries dropped above. genrb lists them in
+// %%DEPENDENCY before filtering, and icupkg refuses a package with a missing
+// dependency, so that list goes too. Nothing reads it at run time.
+      "categories": ["brkitr_tree"],
+      "rules": [
+        "-/dictionaries/Hani",
+        "-/dictionaries/Hira",
+        "-/dictionaries/Kana",
+        "-/dictionaries/Khmr",
+        "-/dictionaries/Laoo",
+        "-/dictionaries/Mymr",
+        "-/%%DEPENDENCY"
+      ]
+    },
+    {
+// Han-only and alternate Korean orders. zh keeps pinyin and stroke, zh_Hant's default.
+      "categories": ["coll_tree"],
+      "rules": [
+        "-/collations/big5han",
+        "-/collations/gb2312han",
+        "-/collations/unihan",
+        "-/collations/zhuyin",
+        "-/collations/searchjl"
+      ]
+    }
+  ]
+}

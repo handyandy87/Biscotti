@@ -1,0 +1,12 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Dialogs</title></head>
+<body style="font: 32px sans-serif; margin: 40px">
+<p>Dialogs</p>
+<script>
+function askConfirm() { console.log("confirm " + confirm("Leave this page?")); }
+function askPrompt() { var answer = prompt("What's this browser called?", "Wii U"); console.log("prompt " + (answer === null ? "(cancel)" : answer)); }
+console.log("dialogs ready");
+</script>
+</body>
+</html>

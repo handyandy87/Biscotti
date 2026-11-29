@@ -1,0 +1,11 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Storage</title></head>
+<body style="font: 32px sans-serif; margin: 40px">
+<p>Storage</p>
+<script>
+console.log("stored " + (localStorage.getItem("biscottiweb") || "(none)"));
+function store(value) { localStorage.setItem("biscottiweb", value || "kept"); console.log("stored now " + localStorage.getItem("biscottiweb")); }
+</script>
+</body>
+</html>

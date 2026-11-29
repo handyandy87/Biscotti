@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Gestures</title>
+<style>
+body { margin: 0; height: 3000px }
+#inner { position: absolute; left: 0; top: 0; width: 200px; height: 200px; overflow: auto }
+#inner div { height: 1000px }
+#draw { position: absolute; left: 300px; top: 0; width: 200px; height: 200px; touch-action: none; background: #ccc }
+#raw { position: absolute; left: 600px; top: 0; width: 200px; height: 200px; background: #ccc }
+#raw span { display: block; width: 50px; height: 50px }
+</style></head>
+<body>
+<div id="inner"><div></div></div>
+<div id="draw"></div>
+<div id="raw" data-gamepad-raw><span></span></div>
+<script>
+// Where a finger's scroll lands: the box under it, or the page, and the parts that want the mouse.
+var inner = document.getElementById("inner");
+function where() { return inner.scrollTop + " " + window.scrollY; }
+console.log("gestures ready");
+</script>
+</body>
+</html>

@@ -1,0 +1,69 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>keyboard</title>
+<form id="form" action="#">
+  <input id="search" type="search" name="q">
+  <input type="submit" value="Go">
+</form>
+<textarea id="chat" rows="1" enterkeyhint="send"></textarea>
+<textarea id="lone" rows="1"></textarea>
+<textarea id="plain" rows="4"></textarea>
+<!-- Google's shape: a one-row textarea whose keydown handler takes Enter. -->
+<form id="gform" action="#">
+  <textarea id="g" name="q" rows="1"></textarea>
+</form>
+<!-- A one-row textarea in a form, with no handler. -->
+<form id="bform" action="#">
+  <textarea id="bare" name="q" rows="1"></textarea>
+</form>
+<!-- A chat box in a form, enterkeyhint send. -->
+<form id="cform" action="#">
+  <textarea id="cform-chat" name="q" rows="1" enterkeyhint="send"></textarea>
+</form>
+<!-- A one-row textarea that already holds a newline. -->
+<textarea id="stray" rows="1"></textarea>
+<!-- A multi-line textarea with lines in it. -->
+<textarea id="lines" rows="4">first
+second</textarea>
+<script>
+// The parser drops a newline right after the tag, so it goes in from script.
+document.getElementById('stray').value = '\n';
+var counts = {};
+function count(id) {
+    counts[id] = (counts[id] || 0) + 1;
+    return counts[id];
+}
+document.getElementById('g').addEventListener('keydown', function (event) {
+    if (event.key === 'Enter') {
+        event.preventDefault();
+        console.log('handler g ' + count('handler') + ' ' + this.value);
+    }
+});
+['gform', 'bform', 'cform'].forEach(function (id) {
+    document.getElementById(id).addEventListener('submit', function (event) {
+        event.preventDefault();
+        console.log('formsubmit ' + id + ' ' + count(id) + ' ' + this.q.value);
+    });
+});
+function countOf(id) {
+    console.log('count ' + id + ' ' + (counts[id] || 0));
+}
+// Each key event reaches the log with where it landed and what it carried.
+['keydown', 'keypress', 'keyup'].forEach(function (type) {
+    document.addEventListener(type, function (event) {
+        console.log('ev ' + event.target.id + ' ' + type + ' ' + event.key + ' ' + event.code + ' ' + event.keyCode + ' ' + event.isTrusted);
+    }, true);
+});
+document.getElementById('form').addEventListener('submit', function (event) {
+    event.preventDefault();
+    console.log('submitted ' + document.getElementById('search').value);
+});
+function focusField(id) {
+    document.getElementById(id).focus();
+    console.log('focused ' + id);
+}
+function fieldValue(id) {
+    console.log('value ' + JSON.stringify(document.getElementById(id).value));
+}
+console.log('keyboard ready');
+</script>

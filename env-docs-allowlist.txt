@@ -1,0 +1,10 @@
+# Switches the code reads that the READMEs leave out on purpose, one per line as NAME and why.
+SWITCH_TEST_LOG  a Mac unit test's environment variable, prints the player's lines
+VOD_TEST_LOG     a Mac unit test's environment variable, prints the backend's lines
+PLAYER_TEST_LOG  a Mac unit test's environment variable, prints the audio player's lines
+SESSION_TEST_LOG  a Mac unit test's environment variable, prints the session driver's lines
+BLOCK_ADS        the Mac Settings render's environment variable, draws Block Ads checked, unchecked or with no list
+ENGINE_SUPPORT_TEST_FLAG  a Mac unit test's environment variable, the name engine-support-test sets to try the flag reader
+VIDEO_TAIL_LOG  a Mac unit test's environment variable, prints the player's lines
+CHECK_FRAME  the Mac Settings render's environment variable, draws the page that many frames after a search engine is picked
+EXIT_FRAME  the Mac Settings render's environment variable, draws the page that many frames into the Out after a close

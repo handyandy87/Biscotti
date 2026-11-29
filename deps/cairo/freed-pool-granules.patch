@@ -1,0 +1,19 @@
+--- a/src/cairo-freed-pool-private.h
++++ b/src/cairo-freed-pool-private.h
+@@ -49,11 +49,15 @@
+  * reallocate them frequently.
+  */
+ #define MAX_FREED_POOL_SIZE 16
++/* Each pool starts a 64-byte block and fills two, and top gets a 32-byte granule of its own, so
++ * a pool's slots and top never share a reservation granule with another pool or with each other. */
+ typedef struct {
+     cairo_atomic_intptr_t pool[MAX_FREED_POOL_SIZE];
+     cairo_atomic_int_t top;
+-} freed_pool_t;
++} __attribute__((aligned(64))) freed_pool_t;
+ 
++_Static_assert (sizeof (freed_pool_t) == 128, "freed_pool_t fills two 64-byte blocks");
++
+ static cairo_always_inline void *
+ _atomic_fetch (cairo_atomic_intptr_t *slot)
+ {

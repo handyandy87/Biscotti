@@ -1,0 +1,14 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Refusals</title>
+<script src="common.js"></script></head>
+<body style="font: 32px sans-serif; margin: 40px">
+<p><input id="file" type="file" style="font-size: 32px"></p>
+<p><a id="download" href="basic.html" download="basic.html">Download a page</a></p>
+<script>
+reportRect("file", document.getElementById("file"));
+reportRect("download", document.getElementById("download"));
+console.log("refusals ready");
+</script>
+</body>
+</html>

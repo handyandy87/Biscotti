@@ -1,0 +1,14 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Data URLs</title>
+<script src="common.js"></script></head>
+<body style="font: 32px sans-serif; margin: 40px">
+<p><a id="link" href="data:text/html,%3Cscript%3Econsole.log('data page from a link')%3C/script%3E">A data: URL</a></p>
+<p><button id="open" style="font: inherit" onclick="window.open('data:text/html,%3Cscript%3Econsole.log(\'data page from window.open\')%3C/script%3E')">Open one in a new window</button></p>
+<script>
+reportRect("link", document.getElementById("link"));
+reportRect("open", document.getElementById("open"));
+console.log("data urls ready");
+</script>
+</body>
+</html>

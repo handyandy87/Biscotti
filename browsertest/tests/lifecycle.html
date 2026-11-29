@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Lifecycle</title>
+<style>
+body { margin: 0 }
+#side { position: absolute; left: 0; top: 0; width: 200px; height: 200px; background: #ccc }
+#side.open { background: #6c6 }
+</style></head>
+<body>
+<div id="side"></div>
+<script>
+// What a page with window.wiiu hears of the app: exit(), and the pointer coming and going.
+var side = document.getElementById("side");
+side.addEventListener("mouseenter", function () {
+    side.className = "open";
+    console.log("lifecycle enter");
+});
+side.addEventListener("mouseleave", function () {
+    side.className = "";
+    console.log("lifecycle leave");
+});
+var wiiu = window.wiiu;
+console.log("lifecycle exit " + (wiiu && wiiu.has("exit") ? "has" : "none") + " " + (wiiu && typeof wiiu.exit));
+console.log("lifecycle foreground " + (wiiu && wiiu.foreground));
+</script>
+</body>
+</html>
