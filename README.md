@@ -7,16 +7,54 @@ the same layers without WebKit.
 
 ## What it does
 
-- Loads and draws web pages on the TV, with the GamePad as the touch screen, the keyboard and a
-  second screen.
-- Runs JavaScript with a baseline JIT and a DFG JIT.
-- Loads pages over HTTP/2, and over TLS with Mozilla's root certificates.
-- Plays video and audio from a page or from native code, using the console's H.264 decoder.
-- Reads the GamePad, Wii Remotes and the Pro Controller.
-- Keeps cookies, web storage and a disk cache on the SD card.
-- Gives a page a versioned `window.wiiu` object, so it can ask what the app offers and control it.
+Biscotti gives a Wii U app a web engine from December 2025, where the console's own browser is on
+one from the early 2010s, and the console layers to go with it. Write an app in HTML, CSS and
+JavaScript, or in C++ with no web engine at all.
+
+- **Modern WebKit.** WebKitGTK 2.50.4, with CSS grid, nesting, container queries and `:has()`, and
+  modules, `fetch`, web workers, WebSockets and IndexedDB.
+- **JavaScript compiled for the Wii U's CPU.** An interpreter in PowerPC assembly, a baseline JIT,
+  the optimizing DFG JIT and a regular expression JIT. On the console, the Kraken benchmark takes
+  28 seconds with the DFG and 279 with the interpreter alone.
+- **Pages drawn by the GPU.** WebKit's compositor runs on GX2 through an OpenGL ES 2 layer made for
+  this port. Its shaders are compiled at build time, since the console can't compile GLSL.
+- **Hardware video.** H.264 up to 720p60 through the console's decoder, from HLS, MP4, MPEG-TS or
+  Media Source Extensions. Web Audio works too, and a page can sit on top of the video.
+- **The console from JavaScript.** `window.wiiu` gives a page the video player, controllers, rumble,
+  system sounds, a screensaver, servers on the local network and Miiverse posts. It's versioned, and
+  comes with TypeScript declarations.
+- **Both screens and every input.** Separate TV and GamePad layouts, touch, the system keyboard, Wii
+  Remotes and the Pro Controller.
+- **A native side.** The app loop, input, audio, video, network and 2D drawing are C++ components.
+  Link the ones you want, without WebKit.
+- **Current networking.** HTTP/2, TLS 1.3, Mozilla's root certificates and a disk cache on the SD
+  card.
+- **Tools.** One command starts an app. Every link is checked for what breaks on this console, like
+  unsafe atomics and too much code for the loader. There's a sampling profiler, and many of the
+  tests run on your computer.
+
+It's still 0.x, so the API can change. WebAssembly, WebGL, service workers and DRM video aren't
+supported. [Capabilities](docs/sdk/capabilities.md) lists what has run on a console and what hasn't.
 
 Biscotti Web, TwitchU, LitefinU, Spotify ConnectU, and RedditU are all built on it.
+
+## Benchmarks
+
+The same pages, run on my Wii U in the console's own browser and in a Biscotti test app on October
+3, 2026:
+
+| Benchmark | Console's browser | Biscotti | Difference |
+|---|---|---|---|
+| Speedometer 1.0, runs a minute | 3.3 | 6.06 | 1.8 times as fast |
+| Octane 2.0: DeltaBlue | 296 | 1203 | 4.1 times the score |
+| Octane 2.0: Richards | 452 | 1452 | 3.2 times the score |
+| Octane 2.0: RayTrace | 424 | 1230 | 2.9 times the score |
+| Octane 2.0: Crypto | 415 | 1137 | 2.7 times the score |
+| SunSpider 1.0.2, total time | 2,116 ms | 1,902 ms | 10% less time |
+
+Octane ran out of memory in the console's browser on its fifth test. Biscotti got to the end, with
+13 of its 15 tests scored. The other two, Mandreel and zlib, need a little-endian CPU. SunSpider is
+close because its scripts are short, and compiling them takes a good part of the time.
 
 ## What you need
 
