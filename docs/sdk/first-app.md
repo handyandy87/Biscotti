@@ -2,9 +2,12 @@
 
 A web app on Biscotti is a page in a `.wuhb`: the page fills the TV, the GamePad mirrors it, and a
 small native shell runs the engine. The `webapp` template has the shell, a page to start from, and
-the build. Status: provisional, like everything in 0.1.
+the build. Status: provisional, like everything in 0.x.
 
 ## Make one
+
+See [the prerequisites](clean-checkout.md#what-it-needs) before building. On macOS, CafeGLSL
+needs zstd. Run `brew install zstd` or `sudo port install zstd`.
 
 From the repo root:
 
@@ -44,6 +47,7 @@ steps.
 | `data/web/features.html` | A copy of the [feature probe](features.md). |
 | `data/env.txt` | The app's default switches, packed to `/vol/content/env.txt`. |
 | `data/icon.png`, `boot-tv.png`, `boot-drc.png` | Placeholder Menu icon (128x128) and boot screens (1280x720, 854x480). Replace them. |
+| `docs/` | The settings and building pages the README links. The Makefile's `EXPORT_FILES` sends them out with the app. |
 | `NOTICE`, `LICENSE` | The third-party list and GPL-3.0, since the app links Biscotti, which is GPL-3.0. See [licensing](licensing.md). |
 
 The template's page shows four things, so a first run says whether the basics work:
@@ -98,8 +102,8 @@ The engine's switches are in [env switches](env-switches.md). The template adds 
 
 ## Publishing
 
-`scripts/export wiiu/MyApp vX.Y.Z` stages the app the way it does a plugin: the Makefile, README,
-LICENSE, NOTICE, `src/`, `data/`, `mk/webapp.mk` and `mk/webapp/`, the toolchain's Dockerfile and
+In my dev repo, `scripts/export wiiu/MyApp vX.Y.Z` stages the app the way it does a plugin: the Makefile, README,
+LICENSE, NOTICE, `docs/`, `src/`, `data/`, `mk/webapp.mk` and `mk/webapp/`, the toolchain's Dockerfile and
 the license texts. A web app's public repo also gets a `.gitmodules` with the engine in `biscotti/`,
 and the Makefile's `BISCOTTI` points there. The engine isn't copied. On `--push`, the submodule is
 pinned at the commit `BISCOTTI_TAG` names in `BISCOTTI_URL`, and the export stops when that tag
@@ -108,3 +112,9 @@ first.
 
 The public repo's workflow checks `src/` and the page on every push and builds the engine and the
 `.wuhb` for a tag.
+
+An app made with `./new-app` has no `scripts/export`. Put its folder in a git repo with `licenses/`,
+LICENSE and NOTICE in it, and add the Biscotti repo as a submodule in `biscotti/` with the Makefile's
+`BISCOTTI` pointing there, so the source says which Biscotti it's built from. A release needs the
+`.wuhb`, NOTICE, `licenses/` and a link to that source. [Licensing](licensing.md) has what each
+component asks for.

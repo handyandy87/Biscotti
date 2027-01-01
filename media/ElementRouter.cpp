@@ -195,6 +195,8 @@ void ElementRouter::forgetStreamLists()
     m_audioTracks = AudioTracks { };
     m_audioIds.clear();
     m_backendTracks.clear();
+    m_textTracks.clear();
+    m_textCues.clear();
 }
 
 void ElementRouter::unloadRouter()

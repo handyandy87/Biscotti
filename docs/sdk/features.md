@@ -1,6 +1,6 @@
 # Feature probe
 
-`biscottiweb/testpages/features/index.html` is one page that checks the built-ins and web APIs a web app
+`template/data/web/features.html` is one page that checks the built-ins and web APIs a web app
 might use, and prints what the engine has. It's a single file with no network use and plain ES2017
 syntax, so it loads on the oldest path. Its rows come from the polyfill and Node assessments: ES2022
 to ES2026 built-ins, syntax, ResizeObserver, IntersectionObserver, AbortSignal, structuredClone,
@@ -52,7 +52,7 @@ console opens the page from `file:`, so a `broken` there says what that page see
 
 ## Where it is
 
-The page sits in `biscottiweb/testpages/features/` next to the media and input test pages. The build
+Biscotti Web keeps its copy in `testpages/features/` next to the media and input test pages. The build
 copies the folder to `testpages/features/` in the app's content, and the media test index links it
 ("Which web features the engine has"), which the About page's test pages link opens. Open it by
 that address from any page, too.
@@ -63,7 +63,7 @@ The webapp template ships a copy as `data/web/features.html` and shows its summa
 
 ## Test
 
-`make -C biscottiweb features-page-test` runs `test/features-page-test.mjs` in a headless WebKit. It needs
+Biscotti Web checks the same page in a headless WebKit. Its test needs
 Node 22 and playwright-core with its WebKit build, with `PLAYWRIGHT_DIR` pointing at the folder that
 holds `node_modules/playwright-core`. It checks that the page runs to the end, the JSON parses and
 matches the table and the console line, every row has a state, a removed API shows as missing, a call

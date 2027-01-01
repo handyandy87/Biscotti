@@ -146,6 +146,51 @@ std::string segment(const char* map, const char* times, const char* text)
     return body + "\n" + times + "\n" + text + "\n";
 }
 
+void fetchLimits()
+{
+    struct Requests {
+        Limits playlist;
+        Limits whole;
+        Limits range;
+    } requests;
+    struct Limited : FakeFetcher {
+        Limited(const std::map<std::string, std::string>& answers, Requests& requests)
+            : FakeFetcher(answers)
+            , seen(requests)
+        {
+        }
+
+        Response getLimited(const std::string& url, const Limits& limits, const std::atomic<bool>& stop) override
+        {
+            if (Hls::isHlsUrl(url))
+                seen.playlist = limits;
+            else
+                seen.whole = limits;
+            return get(url, stop);
+        }
+        Response getRangeLimited(const std::string& url, uint64_t offset, uint64_t length, const Limits& limits,
+            const std::atomic<bool>& stop) override
+        {
+            seen.range = limits;
+            return getRange(url, offset, length, stop);
+        }
+        Requests& seen;
+    };
+    auto body = segment(nullptr, "00:00:00.000 --> 00:00:01.000", "text");
+    std::map<std::string, std::string> answers {
+        { "http://host/subs.m3u8", "#EXTM3U\n#EXTINF:1,\na.vtt\n#EXTINF:1,\n#EXT-X-BYTERANGE:" + std::to_string(body.size())
+            + "@0\nb.vtt\n#EXT-X-ENDLIST\n" },
+        { "http://host/a.vtt", body },
+        { "http://host/b.vtt", body },
+    };
+    Collected out;
+    follow(answers, { true }, out, 2, std::make_unique<Limited>(answers, requests));
+    auto same = [](Limits a, Limits b) { return a.maxBody == b.maxBody && a.totalSeconds == b.totalSeconds; };
+    check(same(requests.playlist, Hls::kPlaylistLimits), "subtitle playlists use the playlist size and time limits");
+    check(same(requests.whole, Hls::kSegmentLimits), "whole subtitles use the segment size and time limits");
+    check(same(requests.range, Hls::kSegmentLimits), "ranged subtitles use the segment size and time limits");
+}
+
 void vodWithMap()
 {
     // The media's clock starts at 10 s (MPEGTS 900000) and the player's at 0.
@@ -279,6 +324,7 @@ void noPlaylist()
 
 int main()
 {
+    fetchLimits();
     vodWithMap();
     failedThenBack(503, "segment 1 failed (503), asked for again later", "a 503 segment is put off");
     failedThenBack(429, "segment 1 failed (429), asked for again later", "a 429 segment is put off");

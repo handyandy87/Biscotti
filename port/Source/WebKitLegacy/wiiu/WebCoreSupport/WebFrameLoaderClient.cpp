@@ -768,14 +768,14 @@ void WebFrameLoaderClient::shouldGoToHistoryItemAsync(WebCore::HistoryItem&, Com
 void WebFrameLoaderClient::didDisplayInsecureContent()
 {
     WebPage* webPage = m_frame->page();
-    if (webPage)
+    if (webPage && webPage->_fDidLoadInsecureContent)
 		webPage->_fDidLoadInsecureContent();
 }
 
 void WebFrameLoaderClient::didRunInsecureContent(SecurityOrigin&)
 {
     WebPage* webPage = m_frame->page();
-    if (webPage)
+    if (webPage && webPage->_fDidLoadInsecureContent)
 		webPage->_fDidLoadInsecureContent();
 }
 

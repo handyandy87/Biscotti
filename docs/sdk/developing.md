@@ -5,8 +5,8 @@ runs on the console and isn't in this tree, the page says so.
 
 ## Build
 
-Needs devkitPPC, wut and devkitPro's ppc-zlib, plus cmake, ninja, meson, pkg-config, perl, python3
-and ruby on the Mac. ccache is optional.
+Needs devkitPPC, wut and devkitPro's ppc-zlib, plus cmake, ninja, meson, pkg-config, perl,
+python3, ruby and zstd on the Mac. ccache is optional.
 
     make fetch      # webkitty, ICU and the libraries into src/, port applied
     make deps       # the libraries, cross-built into build/deps-wiiu
@@ -18,10 +18,13 @@ Run them in `webkit/`. Every app's link runs `check-stwcx.py`, `check-codearea.p
 failed. [Building](../building.md) lists every target and what each check proves. The 64 MiB code
 area is the limit that matters: the web apps use 55 to 56 MiB of it. The loader refuses an RPX
 with error 160-2203 when a section asks for more alignment than it takes, and `check-codearea.py`
-deletes the ELF past 62 MiB. An app sets its type (`native`, `web` or `engine`) and the check holds its budget under that type's ceiling, listed in `app-types.txt`; a `native` app, which carries no WebKit, also fails the link if a WebCore, WebKit, JSC or WTF symbol turns up in it.
+deletes the ELF past 62 MiB. An app sets its type (`native`, `web` or `engine`) and the check holds
+its budget under that type's ceiling, listed in `app-types.txt`. A `native` app carries no WebKit, so
+its link also fails if a WebCore, WebKit, JSC or WTF symbol turns up in it.
 
 `make media-unit-test`, `make bridge-test` and the other `-test` targets run on the Mac without a
-toolchain. CI runs them as the engine tool tests.
+toolchain. CI runs them as the engine tool tests. `media-unit-test`, `vod-file-test` and
+`gamepad-golden-test` read files that aren't in the public Biscotti repo and say so there.
 
 ## Putting an app on the console
 
@@ -38,14 +41,13 @@ An app keeps its files in `sd:/wiiu/<app>/`, which the app sees as `/vol/externa
 |---|---|---|
 | `env.txt` | every app that reads settings | Environment variables, one `name=value` per line. A blank line, a line starting with `#`, a line with no `=` and a line starting with `=` are skipped. A trailing carriage return or space is dropped. See [environment switches](env-switches.md). |
 | `log.txt` | Biscotti Web, TwitchU, Litefin, Reddit, Connect | The app's log, `Biscotti::Log` ([logging](logging.md)). Lines stay in memory, up to 1 MiB between passes, and the SD writer thread writes them. The run before is `log.prev.txt`. |
-| `start.txt` | webtest | A URL to load instead of `index.html`, on the first line. |
+| `start.txt` | webtest, the web app template | A URL to load instead of `index.html`, on the first line. |
 | `jsc.txt` | webtest | JavaScriptCore options, one `name=value` per line. |
 | `hosts.txt` | webtest | `name address` lines that send a name to an address. |
 | `profile.txt` | every app on `Biscotti::App` that begins a profile (webtest, Biscotti Web) | Turns the profiler on, `name=value` lines ([profiling](profiling.md)). Writes `profile.bin`. |
 
 The other files webtest reads are in the list in [webtest](../tests-webtest.md). Each app documents
-its own files; the table is what the code of these three shows. Whether every other app writes a
-`log.txt` is unverified, and the test apps log to the system log.
+its own files.
 
 The engine writes its caches, cookies and web storage under the data directory the app gives
 `Biscotti::initialize`. File writes that nobody waits for go through one SD writer thread on core 2,
@@ -104,8 +106,7 @@ closes the file.
 - An RPX whose text and relocations don't fit the loader's code area, or that has an over-aligned
   section, is refused at load with an error screen, not at run time.
 - A stuck thread shows in the watchdog's thread report in the system log (`media/ThreadWatch`
-  and `Biscotti::checkThreadSuspend`). The report is part of webtest. Whether another app prints one
-  is unverified.
+  and `Biscotti::checkThreadSuspend`). webtest prints it.
 - The system keeps the HOME menu's GPU claim while the menu is up, so an app's frames stop until
   it comes back. The engine's compositing code checks for that through the `available` call it is
   given.

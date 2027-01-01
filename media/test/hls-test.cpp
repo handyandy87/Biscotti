@@ -106,6 +106,22 @@ void parsing(const std::string& folder)
     check(Hls::resolve("https://a.example/x/y.m3u8?q=1", "z.mp4") == "https://a.example/x/z.mp4", "resolve beside, query dropped");
     check(Hls::resolve("https://a.example/x/y.m3u8", "//b.example/z.mp4") == "https://b.example/z.mp4", "resolve scheme-relative");
     check(Hls::resolve("https://a.example/x/y.m3u8", "https://c.example/z") == "https://c.example/z", "absolute stays");
+    // A page's playlist can't name a file on the card, wherever the playlist came from.
+    for (const char* base : { "https://a.example/x/y.m3u8", "http://a.example/y.m3u8", "data:application/x-mpegurl,x", "blob:https://a.example/1", "" }) {
+        for (const char* file : { "file:///vol/external01/a", "FILE:///vol/external01/a", "file://localhost/a", "ftp://a.example/a" })
+            check(Hls::resolve(base, file).empty(), "a local or ftp URL from a page's playlist is refused");
+    }
+    check(Hls::resolve("https://a.example/x/y.m3u8", "HTTPS://c.example/z") == "HTTPS://c.example/z", "the scheme in upper case");
+    check(Hls::resolve("file:///sd/y.m3u8", "file:///sd/z.ts") == "file:///sd/z.ts", "a playlist off the card names its own files");
+    check(Hls::resolve("file:///sd/y.m3u8", "z.ts") == "file:///sd/z.ts", "and files beside it");
+    {
+        Hls::MediaPlaylist media;
+        std::string error;
+        bool read = Hls::parseMedia("#EXTM3U\n#EXT-X-TARGETDURATION:4\n#EXT-X-KEY:METHOD=AES-128,URI=\"file:///k\"\n#EXT-X-MAP:URI=\"file:///i\"\n#EXTINF:4,\nfile:///s\n#EXT-X-ENDLIST\n",
+            "https://a.example/y.m3u8", media, error);
+        check(read && media.segments.size() == 1 && media.segments[0].uri.empty() && media.segments[0].init.empty() && media.segments[0].key.uri.empty(),
+            "the segment, its key and its init have no local URL");
+    }
 }
 
 // Serves a master with two variants over a live window of twelve 0.5 s segments that gains one
@@ -951,6 +967,54 @@ std::string playScripted(ScriptedServer& server, Collector& collector, double se
     return played;
 }
 
+void segmentStrings()
+{
+    const std::string uri(64 * 1024, 'a');
+    std::string map = "#EXT-X-MAP:URI=\"" + uri + "\"\n";
+    std::string key = "#EXT-X-KEY:METHOD=AES-128,URI=\"" + uri + "\"\n";
+    for (auto& tags : { map, key, key + "#EXT-X-MAP:URI=\"init\"\n#EXT-X-KEY:METHOD=NONE\n" }) {
+        Hls::MediaPlaylist playlist;
+        std::string error;
+        std::string text = "#EXTM3U\n" + tags + "#EXTINF:1,\na\n";
+        check(Hls::parseMedia(text, "https://live/list", playlist, error), "a long URI fits on one segment");
+        for (int i = 0; i < 512; ++i)
+            text += "#EXTINF:1,\nb\n";
+        check(!Hls::parseMedia(text, "https://live/list", playlist, error) && !error.empty(),
+            "the playlist is refused when copies of the map or key pass the string limit");
+    }
+}
+
+void invalidDurations()
+{
+    for (std::string value : { "nan", "inf", "-inf", "-1", "1e999", "" }) {
+        Hls::MediaPlaylist playlist;
+        std::string error;
+        std::string text = "#EXTM3U\n#EXT-X-TARGETDURATION:" + value + "\na.ts\n#EXT-X-TARGETDURATION:2\n#EXTINF:" + value + ",\nb.ts\n";
+        check(Hls::parseMedia(text, "https://live/list", playlist, error) && playlist.segments.size() == 2
+                && playlist.segments[0].duration == 0 && playlist.segments[1].duration == 2,
+            "an invalid target is missing and an invalid EXTINF takes the target");
+    }
+    for (bool event : { false, true }) {
+        ScriptedServer server;
+        server.master(200, liveMaster("m1"));
+        std::string text = "#EXTM3U\n";
+        if (event)
+            text += "#EXT-X-PLAYLIST-TYPE:EVENT\n";
+        text += "#EXT-X-TARGETDURATION:inf\n#EXTINF:nan,\na.ts\n";
+        server.media(200, text);
+        server.media(200, text + "#EXTINF:1,\nb.ts\n");
+        Collector collector;
+        playScripted(server, collector, 3, 1);
+        std::vector<double> times;
+        for (auto& request : server.log()) {
+            if (request.url.find("media.m3u8") != std::string::npos)
+                times.push_back(request.at);
+        }
+        check(times.size() >= 2 && times[1] - times[0] >= 0.45 && times[1] - times[0] < 3,
+            event ? "EVENT waits before reloading and resumes" : "live waits before reloading and resumes");
+    }
+}
+
 void liveTags()
 {
     printf("live tags\n");
@@ -1147,6 +1211,16 @@ void initRanges()
     }
     check(played == "0D 1D ", "both segments played");
     check(server.count("init.mp4") == 2 && inits == 2, "the second range is fetched and handed on");    printf("  %s\n", played.c_str());
+}
+
+void playlistUrls()
+{
+    printf("URLs that name a playlist\n");
+    check(Hls::isHlsUrl("https://example.com/live/master.m3u8"), "a path ending in .m3u8 is HLS");
+    check(Hls::isHlsUrl("https://example.com/LIVE.M3U8?token=a.mp4#t=5"), "any case is, whatever the query and fragment say");
+    check(!Hls::isHlsUrl("https://example.com/clip.mp4?from=master.m3u8"), ".m3u8 in the query isn't");
+    check(!Hls::isHlsUrl("https://example.com/master.m3u8/clip.mp4"), ".m3u8 in the middle of the path isn't");
+    check(!Hls::isHlsUrl("m3u8") && !Hls::isHlsUrl(""), "a URL shorter than the extension isn't");
 }
 
 void resignedUrls()
@@ -2659,6 +2733,8 @@ int main(int argc, char** argv)
         adFixtures(fixtures);
     };
     if (std::string(argv[1]) == "--tags") {
+        segmentStrings();
+        invalidDurations();
         liveTags();
         adTags();
         datesAndGaps();
@@ -2693,6 +2769,7 @@ int main(int argc, char** argv)
     datesAndGaps();
     safeAttributes();
     initRanges();
+    playlistUrls();
     resignedUrls();
     sequenceJumps();
     liveEnds();

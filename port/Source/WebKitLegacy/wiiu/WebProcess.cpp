@@ -185,6 +185,7 @@ void WebProcess::initialize(const String& dataDirectory, const String& resourceD
 
 void WebProcess::terminate(const std::function<void(const char*, const char*, const std::function<void()>&)>& step)
 {
+	m_terminating = true;
 	// Cache fills queued ahead of the saves below would make them wait their turn, a card write at a time.
 	step("dropping queued cache writes", "cache writes dropped", [] { wiiu_writer_drop_cache(); });
 	step("dispatching unload events", "unload events dispatched", [] { WebCore::LocalDOMWindow::dispatchAllPendingUnloadEvents(); });
@@ -626,6 +627,8 @@ void WebProcess::setAdFilterListInBackground(const String& path, Function<void(c
 		what = makeString(what, ", "_s, static_cast<int64_t>((MonotonicTime::now() - start).milliseconds()), " ms on core "_s, OSGetCoreId());
 		callOnMainThread([adFilter = WTFMove(adFilter), what = what.isolatedCopy(), generation, done = WTFMove(done)]() mutable {
 			auto& process = WebProcess::singleton();
+			if (process.m_terminating)
+				return;
 			if (generation != process.m_adFilterGeneration) {
 				done(makeString("dropped for a newer list: "_s, what));
 				return;

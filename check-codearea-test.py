@@ -365,21 +365,30 @@ class AppTypes(unittest.TestCase):
         found = 0
         for dirpath, dirs, files in os.walk(root):
             dirs[:] = [d for d in dirs if d not in ("build", "src", ".git", ".scratch", "node_modules")]
-            if "CMakeLists.txt" not in files:
-                continue
-            text = open(os.path.join(dirpath, "CMakeLists.txt")).read()
-            budgets = dict(re.findall(r"^set\(CODEAREA_(BUDGET|JIT_BUDGET|DFG_BUDGET)_MIB ([0-9.]+)\)$", text, re.M))
-            if not budgets:
-                continue
-            where = os.path.relpath(dirpath, root)
-            kind = re.search(r"^set\(CODEAREA_TYPE (\w+)\)$", text, re.M)
-            self.assertIsNotNone(kind, f"{where} sets a code area budget with no CODEAREA_TYPE")
-            self.assertIn(kind.group(1), types, where)
-            for name, column in (("BUDGET", 0), ("JIT_BUDGET", 1), ("DFG_BUDGET", 2)):
-                if name in budgets:
-                    found += 1
-                    self.assertLessEqual(float(budgets[name]), types[kind.group(1)][column],
-                                         f"{where} {name} is past its {kind.group(1)} ceiling")
+            # An app on a shared build in wiiu/mk sets its budgets in its app.cmake, and its type
+            # there too or takes the one that build sets.
+            for name in ("CMakeLists.txt", "app.cmake"):
+                if name not in files:
+                    continue
+                text = open(os.path.join(dirpath, name)).read()
+                budgets = dict(re.findall(r"^set\(CODEAREA_(BUDGET|JIT_BUDGET|DFG_BUDGET)_MIB ([0-9.]+)\)$", text, re.M))
+                if not budgets:
+                    continue
+                where = os.path.relpath(os.path.join(dirpath, name), root)
+                kind = re.search(r"^set\(CODEAREA_TYPE (\w+)\)$", text, re.M)
+                if not kind and name == "app.cmake":
+                    makefile = open(os.path.join(dirpath, "Makefile")).read()
+                    shared = re.search(r"^include \$\(WIIU\)/mk/(\w+)\.mk$", makefile, re.M)
+                    self.assertIsNotNone(shared, f"{where} has no shared build in its Makefile")
+                    build = open(os.path.join(root, "wiiu", "mk", shared.group(1), "CMakeLists.txt")).read()
+                    kind = re.search(r"^set\(CODEAREA_TYPE (\w+)\)$", build, re.M)
+                self.assertIsNotNone(kind, f"{where} sets a code area budget with no CODEAREA_TYPE")
+                self.assertIn(kind.group(1), types, where)
+                for budget, column in (("BUDGET", 0), ("JIT_BUDGET", 1), ("DFG_BUDGET", 2)):
+                    if budget in budgets:
+                        found += 1
+                        self.assertLessEqual(float(budgets[budget]), types[kind.group(1)][column],
+                                             f"{where} {budget} is past its {kind.group(1)} ceiling")
         self.assertGreater(found, 10)
 
     def test_every_app_that_calls_ffmpeg_set_has_a_type(self):

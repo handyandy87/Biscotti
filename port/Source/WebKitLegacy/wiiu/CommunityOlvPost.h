@@ -29,8 +29,6 @@ namespace Community {
 // cutting it, so SetBodyTextMaxLength has to come first. It takes 0 to 255.
 constexpr uint32_t kOlvBodyDefaultMax = 100;
 constexpr uint32_t kOlvBodyCeiling = 255;
-// The topic tag and each search key, in UTF-16 units. The library has search key slots 0 to 4.
-constexpr size_t kOlvTagMax = 50;
 // The longest stamp TGA buildStampTga makes, a 200x200 one.
 constexpr size_t kStampTgaMax = kTgaHeader + static_cast<size_t>(kStampLarge) * kStampLarge * 4;
 

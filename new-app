@@ -72,6 +72,9 @@ biscotti=$(python3 -c 'import os,sys; print(os.path.relpath(sys.argv[1], sys.arg
     sed -e "s/$template_name/$name/g" -e "s/$template_lower/$folder/g" "$template/$file" >"$dest/$file"
 done
 
+# The texts the app's NOTICE points at.
+cp -R "$here/licenses" "$dest/licenses"
+
 sed -i.bak -E \
     -e "s|^(BISCOTTI[[:space:]]*:=[[:space:]]*)\\\$\\(TOPDIR\\)/\\.\\.\$|\\1\$(TOPDIR)/$biscotti|" \
     -e "s|^(AUTHOR[[:space:]]*:=[[:space:]]*).*\$|\\1$author|" "$dest/Makefile"

@@ -1167,6 +1167,7 @@ void StreamPlayer::decodeLoop()
         // The pictures held back to reorder come out once the stream has ended and its last unit
         // has gone in.
         if (open && !spent && m_ended && m_videoUnits.empty()) {
+            m_captions.flush();
             m_phase.set(DecodePhase::Flushing);
             locker.unlock();
             m_lease->flush();
@@ -1594,6 +1595,7 @@ void StreamPlayer::audioLoop()
     // Whether this session's audio has started, and so whether a new base starts at the frame in
     // hand rather than where the session's media does.
     bool sessionAudio = false;
+    unsigned silentUnits = 0;
     double wallLast = 0;
     AudioFeed::StuckWatch stuckWatch;
     // Set when the voices never moved again after the restarts: the sound goes unplayed till the next
@@ -1676,6 +1678,7 @@ void StreamPlayer::audioLoop()
             holding = false;
             baseSet = false;
             sessionAudio = false;
+            silentUnits = 0;
             underrunsSeen = 0;
             audioOff = false;
             audioSpent = false;
@@ -1805,8 +1808,14 @@ void StreamPlayer::audioLoop()
                 break;
             }
             // A frame that doesn't decode leaves a gap, which the next one fills with silence.
-            if (!ok || decoded.empty() || !decodedChannels)
+            if (!ok || decoded.empty() || !decodedChannels) {
+                if (!baseSet && ++silentUnits >= kSilentUnits) {
+                    failLocked(0, m_url, "", "the audio didn't decode");
+                    break;
+                }
                 continue;
+            }
+            silentUnits = 0;
             if (reopen) {
                 outputOpen = true;
                 outputPlaying = false;

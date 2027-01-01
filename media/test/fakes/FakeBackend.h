@@ -47,6 +47,8 @@ public:
         std::vector<Quality> qualities;
         // What tracks() lists, the selected one following selectTrack().
         std::vector<TrackInfo> tracks;
+        std::vector<TextTrack> textTracks;
+        std::vector<TextCue> cues;
         // setQuality() takes no pick, the way a backend with no variants to pick from doesn't.
         bool refuseQuality { false };
     };
@@ -191,6 +193,13 @@ public:
     }
 
     std::vector<TrackInfo> tracks() override { return m_record.tracks; }
+    std::vector<TextTrack> textTracks() override { return m_record.textTracks; }
+    std::vector<TextCue> takeTextCues() override
+    {
+        std::vector<TextCue> cues;
+        cues.swap(m_record.cues);
+        return cues;
+    }
 
 private:
     void configure(const Track& track) override { note("configure " + std::to_string(track.id)); }

@@ -2,7 +2,8 @@
 
 Biscotti is the layers a Wii U app needs to run on Cafe OS, with a WebKit engine on top. This page
 names the layers, says what an app gets from them, and states the direction for splitting them
-into a core and a web layer. Everything here is in `webkit/` unless a path says otherwise.
+into a core and a web layer. Paths are from the Biscotti
+repo's root, which is `webkit/` in the repo I build it in.
 
 ## Layers
 
@@ -15,7 +16,7 @@ into a core and a web layer. Everything here is in `webkit/` unless a path says 
 | Media | `media/` | The player behind `Biscotti::Player`: HLS, MPEG-TS and MP4 demuxing, the console's H.264 decoder, FFmpeg audio and software video, AX audio output, the router that picks a path, the element players behind a page's `video` and `audio`, and the thread watchdog. `media/moonlight` holds the GPL-3.0 files. |
 | Compatibility library | `deps/compat/` | `libwiiucompat`: what wut leaves out for the libraries and the engine. Atomics, pthread key hooks, `posix_memalign`, `getentropy`, clock and time zones, file calls, the SD writer, threads, a malloc. |
 | Build support | `espresso/`, `crt-order.ld`, `check-*.py`, `deps/build.sh` | The assembler wrapper that makes `lwarx`/`stwcx.` atomic across Espresso's cores, the link order script, the checks every app's link runs, and the cross build of the libraries. |
-| Apps | `webtest/`, `browsertest/`, `jsctest/` and the other test apps here; `../biscottiweb`; `../wiiu/TwitchU` | Each app has a `main`, links the layers it needs and runs its own ProcUI loop. |
+| Apps | `webtest/`, `browsertest/`, `jsctest/` `samples/` and the other test apps here, and the five apps in their own repos | Each app has a `main` and links the layers it needs. All but Spotify ConnectU run on `Biscotti::App`'s loop. |
 
 [POSIX status](posix.md) says which libc calls work on Cafe OS and which were measured. `posixprobe` runs one check per row.
 
@@ -47,8 +48,10 @@ the [compatibility table](compat.md), [lifecycle](lifecycle.md), [logging](loggi
   watchdog that reports stuck threads.
 - The link checks listed under Build support.
 
-What an app writes itself today: the ProcUI loop (each app has its own copy), logging, settings,
-focus navigation, drawing outside the page, and any native UI. The [capabilities](capabilities.md)
+- The ProcUI loop with hooks for start, suspend, resume and exit ([lifecycle](lifecycle.md)), and a
+  log on the SD card ([logging](logging.md)).
+
+What an app writes itself: settings, focus navigation and its own UI outside the page. The [capabilities](capabilities.md)
 page lists each of those with where the code stands.
 
 ## Two tiers
@@ -74,6 +77,4 @@ that links the libraries a core would carry (OpenSSL, curl, SQLite, FFmpeg, Cair
 image decoders and the shared layers) comes to an estimated 7 to 10.5 MiB. That estimate is an
 inference from the webtest map, not a measured build.
 
-Today's code already puts most of the core in shared folders: `present/`, `media/`, `port/` and
-`deps/compat/`. Lifecycle (the ProcUI loop), logging and a general native HTTP client are the
-parts that are only inside apps or only inside the engine.
+The core's code is in `present/`, `media/` and `deps/compat/`.

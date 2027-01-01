@@ -76,7 +76,7 @@ PagePlayer::PagePlayer(Options options)
 
     m_router = makeRouter(options);
     Router* router = m_router.get();
-    HardwareH264::shared().setForegroundListener([router](bool foreground) {
+    HardwareH264::shared().setForegroundListener(this, [router](bool foreground) {
         if (foreground)
             router->foregroundAcquired();
         else
@@ -89,7 +89,7 @@ PagePlayer::PagePlayer(Options options)
 PagePlayer::~PagePlayer()
 {
     if (m_router)
-        HardwareH264::shared().setForegroundListener(nullptr);
+        HardwareH264::shared().setForegroundListener(this, nullptr);
     m_router.reset();
     m_streamPlayer.reset();
     ScreenWake::shared().releaseAll();

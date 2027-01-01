@@ -78,8 +78,9 @@ void stopCompositing();
 // Public.
 // Sends every connection for host to address, an IPv4 address or another name, whatever DNS
 // says, on any port. host still goes in SNI and the Host header, and the certificate still has to
-// be for host. After initialize, before the first View.
-void mapHost(const std::string& host, const std::string& address);
+// be for host. With sendCookies false, requests to host leave without its cookies, while its pages'
+// scripts still read them. After initialize, before the first View.
+void mapHost(const std::string& host, const std::string& address, bool sendCookies = true);
 
 // Public.
 // Adds the PEM root certificates in the file at path to the ones HTTPS checks servers against,
@@ -109,7 +110,7 @@ std::string setAdFilterList(const std::string& path);
 // The same on a thread of its own, below every other thread on its core, since a list the size of
 // EasyList takes seconds to parse, tens of them on the console. The filter in use stays until the new
 // one is ready, then done gets what was done, on the engine thread. A later call of either wins over
-// one still working.
+// one still working. done isn't called once shutdown starts.
 void setAdFilterListInBackground(const std::string& path, std::function<void(const std::string&)> done);
 
 // Public.

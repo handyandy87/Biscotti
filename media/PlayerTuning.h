@@ -31,6 +31,8 @@ constexpr double kPictureLead = 0.008;
 // longest plays straight on with no silence.
 constexpr double kAudioSlack = 0.002;
 constexpr double kAudioLongestGap = 1.5;
+// Fail the load after this many audio units give no sound before the clock starts, about 2 s of AAC.
+constexpr unsigned kSilentUnits = 100;
 // While playing, less audio than this queued in AX with nothing more to give it is running out.
 constexpr double kAudioLow = 0.05;
 // While playing, audio queued in AX that hasn't moved on for this long has stopped, and the output

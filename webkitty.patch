@@ -11696,7 +11696,7 @@ index 94a63c026..e97e53a5c 100644
  
      if (auto bufferSize = buffer->size())
          job->getInternal()->client()->didReceiveBuffer(job, SharedBuffer::create(WTFMove(*buffer)), bufferSize);
-@@ -148,8 +463,175 @@ bool CurlCacheEntry::readCachedData(ResourceHandle* job)
+@@ -148,8 +463,178 @@ bool CurlCacheEntry::readCachedData(ResourceHandle* job)
      return true;
  }
  
@@ -11858,8 +11858,11 @@ index 94a63c026..e97e53a5c 100644
  bool CurlCacheEntry::saveResponseHeaders(const ResourceResponse& response)
  {
 +#if OS(WIIU)
-+    for (auto& field : response.httpHeaderFields())
-+        m_cachedResponse.setHTTPHeaderField(field.key, field.value);
++    // Cookies belong in the sealed jar, not in a file on the card.
++    for (auto& field : response.httpHeaderFields()) {
++        if (!equalLettersIgnoringASCIICase(field.key, "set-cookie"_s))
++            m_cachedResponse.setHTTPHeaderField(field.key, field.value);
++    }
 +    if (m_holding) {
 +        // The header area is written with the body, in a pack or in the entry's own file.
 +        m_headerArea = diskCacheHeaderArea(headerText(m_cachedResponse).length());
@@ -11872,7 +11875,7 @@ index 94a63c026..e97e53a5c 100644
      auto headerFile = FileSystem::openFileAsync(m_headerFilename, FileSystem::FileOpenMode::Truncate);
      if (!headerFile) {
          LOG(Network, "Cache Error: Could not open %s for write\n", m_headerFilename.latin1().data());
-@@ -167,10 +649,29 @@ bool CurlCacheEntry::saveResponseHeaders(const ResourceResponse& response)
+@@ -167,10 +652,29 @@ bool CurlCacheEntry::saveResponseHeaders(const ResourceResponse& response)
      }
  
      return true;
@@ -11902,7 +11905,7 @@ index 94a63c026..e97e53a5c 100644
      auto buffer = FileSystem::readEntireFile(m_headerFilename);
      if (!buffer) {
          LOG(Network, "Cache Error: Could not open %s to read cached headers\n", m_headerFilename.latin1().data());
-@@ -178,6 +679,7 @@ bool CurlCacheEntry::loadResponseHeaders()
+@@ -178,6 +682,7 @@ bool CurlCacheEntry::loadResponseHeaders()
      }
  
      String headerContent = String::adopt(WTFMove(*buffer));
@@ -11910,7 +11913,7 @@ index 94a63c026..e97e53a5c 100644
      Vector<String> headerFields = headerContent.split('\n');
  
      Vector<String>::const_iterator it = headerFields.begin();
-@@ -236,8 +738,88 @@ void CurlCacheEntry::didFail()
+@@ -236,8 +741,88 @@ void CurlCacheEntry::didFail()
  
  void CurlCacheEntry::didFinishLoading()
  {
@@ -11999,7 +12002,7 @@ index 94a63c026..e97e53a5c 100644
  
  void CurlCacheEntry::generateBaseFilename(const CString& url)
  {
-@@ -257,22 +839,47 @@ void CurlCacheEntry::generateBaseFilename(const CString& url)
+@@ -257,22 +842,47 @@ void CurlCacheEntry::generateBaseFilename(const CString& url)
  void CurlCacheEntry::invalidate()
  {
      closeContentFile();
@@ -12047,7 +12050,7 @@ index 94a63c026..e97e53a5c 100644
  
      auto maxAge = response.cacheControlMaxAge();
      auto lastModificationDate = response.lastModified();
-@@ -322,6 +929,10 @@ void CurlCacheEntry::setIsLoading(bool isLoading)
+@@ -322,6 +932,10 @@ void CurlCacheEntry::setIsLoading(bool isLoading)
  
  uint64_t CurlCacheEntry::entrySize()
  {
@@ -12058,7 +12061,7 @@ index 94a63c026..e97e53a5c 100644
      if (!m_entrySize) {
          auto headerFileSize = FileSystem::fileSize(m_headerFilename);
          if (!headerFileSize) {
-@@ -338,11 +949,17 @@ uint64_t CurlCacheEntry::entrySize()
+@@ -338,11 +952,17 @@ uint64_t CurlCacheEntry::entrySize()
      }
  
      return m_entrySize;
@@ -12076,7 +12079,7 @@ index 94a63c026..e97e53a5c 100644
      if (m_contentFile)
          return true;
  
-@@ -352,16 +969,27 @@ bool CurlCacheEntry::openContentFile()
+@@ -352,16 +972,27 @@ bool CurlCacheEntry::openContentFile()
  
      LOG(Network, "Cache Error: Could not open %s for write\n", m_contentFilename.latin1().data());
      return false;
@@ -13379,7 +13382,7 @@ index 7ecad8266..3fa703fc5 100644
  
  } // namespace WebCore
 diff --git a/Source/WebCore/platform/network/curl/CurlContext.cpp b/Source/WebCore/platform/network/curl/CurlContext.cpp
-index feb361eb5..0bdf092f2 100644
+index feb361eb5..4e137385c 100644
 --- a/Source/WebCore/platform/network/curl/CurlContext.cpp
 +++ b/Source/WebCore/platform/network/curl/CurlContext.cpp
 @@ -51,6 +51,23 @@
@@ -13615,7 +13618,26 @@ index feb361eb5..0bdf092f2 100644
  #if OS(MORPHOS)
      else
          curl_easy_setopt(m_handle, CURLOPT_HTTP09_ALLOWED, 1L);  // HTTP only
-@@ -1037,6 +1165,17 @@ std::optional<NetworkLoadMetrics> CurlHandle::getNetworkLoadMetrics(MonotonicTim
+@@ -605,12 +733,18 @@ void CurlHandle::removeRequestHeader(const String& name)
+ 
+ void CurlHandle::appendRequestHeader(const String& header)
+ {
++#if OS(WIIU)
++    // curl copies the list when it's set, so one that grew has to be set again.
++    m_requestHeaders.append(header);
++    enableRequestHeaders();
++#else
+     bool needToEnable = m_requestHeaders.isEmpty();
+ 
+     m_requestHeaders.append(header);
+ 
+     if (needToEnable)
+         enableRequestHeaders();
++#endif
+ }
+ 
+ void CurlHandle::enableRequestHeaders()
+@@ -1037,6 +1171,17 @@ std::optional<NetworkLoadMetrics> CurlHandle::getNetworkLoadMetrics(MonotonicTim
      if (errorCode != CURLE_OK)
          return std::nullopt;
  
@@ -13633,7 +13655,7 @@ index feb361eb5..0bdf092f2 100644
      NetworkLoadMetrics networkLoadMetrics;
  
      networkLoadMetrics.fetchStart = startTime;
-@@ -1064,6 +1203,22 @@ std::optional<NetworkLoadMetrics> CurlHandle::getNetworkLoadMetrics(MonotonicTim
+@@ -1064,6 +1209,22 @@ std::optional<NetworkLoadMetrics> CurlHandle::getNetworkLoadMetrics(MonotonicTim
  
      networkLoadMetrics.responseBodyBytesReceived = responseBodySize;
  
@@ -13657,7 +13679,7 @@ index feb361eb5..0bdf092f2 100644
  }
  
 diff --git a/Source/WebCore/platform/network/curl/CurlContext.h b/Source/WebCore/platform/network/curl/CurlContext.h
-index 30d159c73..c57a9de11 100644
+index 30d159c73..f0bfc1f4f 100644
 --- a/Source/WebCore/platform/network/curl/CurlContext.h
 +++ b/Source/WebCore/platform/network/curl/CurlContext.h
 @@ -67,7 +67,11 @@ class CurlGlobal {
@@ -13672,7 +13694,7 @@ index 30d159c73..c57a9de11 100644
      }
      
      virtual ~CurlGlobal()
-@@ -123,6 +127,13 @@ public:
+@@ -123,6 +127,20 @@ public:
      // SSL
      CurlSSLHandle& sslHandle() { return m_sslHandle; }
  
@@ -13681,12 +13703,19 @@ index 30d159c73..c57a9de11 100644
 +    // on any port to another address. Only before the first request.
 +    void addConnectTo(const char* entry) { m_connectTo = curl_slist_append(m_connectTo, entry); }
 +    struct curl_slist* connectTo() const { return m_connectTo; }
++
++    // Hosts whose requests carry no Cookie header. The page's own scripts still read its cookies.
++    void withholdCookiesFrom(const String& host) { m_cookielessHosts.append(host.convertToASCIILowercase()); }
++    bool withholdsCookiesFrom(StringView host) const
++    {
++        return m_cookielessHosts.containsIf([&](auto& withheld) { return equalIgnoringASCIICase(host, withheld); });
++    }
 +#endif
 +
      // Supported features
      bool isAltSvcEnabled() const { return m_isAltSvcEnabled; }
      bool isHttp2Enabled(bool forPost = false) const;// { return m_isHttp2Enabled; }
-@@ -136,7 +147,7 @@ public:
+@@ -136,7 +154,7 @@ public:
      Seconds connectTimeout() const { return m_connectTimeout; }
      Seconds defaultTimeoutInterval() const { return m_defaultTimeoutInterval; }
  
@@ -13695,18 +13724,19 @@ index 30d159c73..c57a9de11 100644
      void stopThread();
  #endif
  
-@@ -167,6 +178,10 @@ private:
+@@ -167,6 +185,11 @@ private:
      FILE* m_logFile { nullptr };
      bool m_verbose { false };
  #endif
 +
 +#if OS(WIIU)
 +    struct curl_slist* m_connectTo { nullptr };
++    Vector<String> m_cookielessHosts;
 +#endif
  };
  
  // CurlMultiHandle --------------------------------------------
-@@ -250,7 +265,12 @@ public:
+@@ -250,7 +273,12 @@ public:
          Enable
      };
  
@@ -13719,7 +13749,7 @@ index 30d159c73..c57a9de11 100644
      virtual ~CurlHandle();
  
      CURL* handle() const { return m_handle; }
-@@ -260,6 +280,9 @@ public:
+@@ -260,6 +288,9 @@ public:
      CURLcode pause(int);
  
      static const String errorDescription(CURLcode);
@@ -14812,7 +14842,7 @@ index bd7ea95ea..84d0297ce 100644
      HashMap<CurlStreamID, std::unique_ptr<CurlStream>> m_streamList;
  };
 diff --git a/Source/WebCore/platform/network/curl/NetworkStorageSessionCurl.cpp b/Source/WebCore/platform/network/curl/NetworkStorageSessionCurl.cpp
-index ff36a9c15..04e9f6ed9 100644
+index ff36a9c15..78edff39d 100644
 --- a/Source/WebCore/platform/network/curl/NetworkStorageSessionCurl.cpp
 +++ b/Source/WebCore/platform/network/curl/NetworkStorageSessionCurl.cpp
 @@ -38,8 +38,12 @@
@@ -14837,6 +14867,15 @@ index ff36a9c15..04e9f6ed9 100644
  	return _cookieJarPath;
  #else
      static constexpr auto defaultFileName = "cookie.jar.db"_s;
+@@ -251,6 +255,8 @@ bool NetworkStorageSession::getRawCookies(const URL& firstParty, const SameSiteI
+ 
+ std::pair<String, bool> NetworkStorageSession::cookieRequestHeaderFieldValue(const URL& firstParty, const SameSiteInfo&, const URL& url, std::optional<FrameIdentifier>, std::optional<PageIdentifier>, IncludeSecureCookies includeSecureCookies, ApplyTrackingPrevention, ShouldRelaxThirdPartyCookieBlocking) const
+ {
++    if (CurlContext::singleton().withholdsCookiesFrom(url.host()))
++        return { };
+     return cookiesForSession(*this, firstParty, url, true, includeSecureCookies);
+ }
+ 
 diff --git a/Source/WebCore/platform/network/curl/ResourceHandleCurl.cpp b/Source/WebCore/platform/network/curl/ResourceHandleCurl.cpp
 index 4ddc23e84..23ee87239 100644
 --- a/Source/WebCore/platform/network/curl/ResourceHandleCurl.cpp

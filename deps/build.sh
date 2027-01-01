@@ -18,7 +18,7 @@ icu="$top/build/icu-wiiu-install"
 DEVKITPRO=${DEVKITPRO:-/opt/devkitpro}
 export DEVKITPRO
 export PATH="$DEVKITPRO/devkitPPC/bin:$DEVKITPRO/tools/bin:$PATH"
-jobs=$(sysctl -n hw.ncpu 2>/dev/null || nproc)
+jobs=${JOBS:-4}
 
 # The same flags devkitPro's wiiu portlibs are built with, with this prefix searched first,
 # espresso/as for the assembler, which puts a dcbst in front of every stwcx., and strict alignment,
@@ -137,7 +137,9 @@ build_compat() {
 }
 
 build_sqlite() {
-    dir=$(unpack sqlite sqlite-autoconf-3530400.tar.gz)
+    dir=$(unpack sqlite sqlite-3.53.7.tar.gz)
+    # SQLite's generic makefile builds the host tools that generate the amalgamation.
+    make -C "$dir" -f Makefile.linux-generic CC=cc -j"$jobs" sqlite3.c
     # No WAL and no memory mapping: Cafe OS can't map files. Only this app opens its databases, so
     # the embedding picks the unix-none VFS, which takes no file locks.
     # shellcheck disable=SC2086
@@ -156,7 +158,7 @@ includedir=\${prefix}/include
 
 Name: SQLite
 Description: SQL database engine
-Version: 3.53.4
+Version: 3.53.7
 Libs: -L\${libdir} -lsqlite3
 Cflags: -I\${includedir}
 EOF
@@ -171,7 +173,7 @@ build_libxml2() {
 }
 
 build_libpng() {
-    dir=$(unpack libpng libpng-1.6.58.tar.xz)
+    dir=$(unpack libpng libpng-1.6.59.tar.xz)
     cmake_build "$dir" -DPNG_SHARED=OFF -DPNG_STATIC=ON -DPNG_TESTS=OFF -DPNG_TOOLS=OFF \
         -DPNG_HARDWARE_OPTIMIZATIONS=OFF
     # libpng's CMake names the library the Windows way on anything it doesn't count as UNIX, but
@@ -214,6 +216,8 @@ build_pixman() {
 
 build_harfbuzz() {
     dir=$(unpack harfbuzz harfbuzz-12.3.2.tar.xz)
+    # A web font could make the stretching of Syriac abbreviation marks write past its buffer.
+    patch -F 0 -d "$dir" -p1 < "$here/harfbuzz/stch.patch"
     # devkitPro's harfbuzz has no ICU part, which WebKit's FreeType text code needs. It throws
     # nothing, so with no unwind tables it builds without exceptions, which takes its .eh_frame too.
     eh=
@@ -236,10 +240,10 @@ build_cairo() {
     # WEBKIT_GRANULE_PAD=ON puts each freed pool, which paint workers on three cores take from and
     # give back to, on 128 bytes of its own, with its top off its slots' granules.
     if [ "${WEBKIT_GRANULE_PAD:-OFF}" = ON ]; then
-        patch -d "$dir" -p1 < "$here/cairo/freed-pool-granules.patch"
+        patch -F 0 -d "$dir" -p1 < "$here/cairo/freed-pool-granules.patch"
     fi
     # Making a face checks its font file is there, every time. libwiiucompat keeps the answers.
-    patch -d "$dir" -p1 < "$here/cairo/font-file-check.patch"
+    patch -F 0 -d "$dir" -p1 < "$here/cairo/font-file-check.patch"
     # WebKit only paints into image surfaces. Without zlib, cairo leaves out its PDF, PostScript
     # and script backends, which don't build against newlib anyway.
     meson_build "$dir" -Dfreetype=enabled -Dfontconfig=enabled -Dpng=enabled -Dzlib=disabled \
@@ -249,7 +253,7 @@ build_cairo() {
 }
 
 build_openssl() {
-    dir=$(unpack openssl openssl-3.5.8.tar.gz)
+    dir=$(unpack openssl openssl-3.5.10.tar.gz)
     # A target of its own: 32-bit big-endian PowerPC, no assembly, static only. Seeding goes through
     # getentropy, which libwiiucompat provides; OpenSSL only takes it as a weak symbol, so whatever
     # links this links with -Wl,--require-defined=getentropy too.
@@ -293,20 +297,18 @@ build_libpsl() {
 }
 
 build_brotli() {
-    dir=$(unpack brotli brotli-1.2.0.tar.gz)
+    dir=$(unpack brotli brotli-1.2.1.tar.gz)
     cmake_build "$dir" -DBROTLI_BUILD_TOOLS=OFF -DBROTLI_DISABLE_TESTS=ON
 }
 
 build_woff2() {
-    dir=$(unpack woff2 woff2-1.0.2.tar.gz)
-    # Its CMake file asks for 2.8, which CMake 4 won't take without a newer policy floor. Only the
-    # two libraries WebCore decodes with get built: woff2's command line tools don't link against
-    # wut, and its install wants them, so the libraries go in by hand.
+    dir=$(unpack woff2 woff2-1.0.3.tar.gz)
+    # Build only the two decoder libraries. The tools do not link against wut, so install by hand.
     # shellcheck disable=SC2086
     cmake -G Ninja -S "$dir" -B "$dir/build" -DCMAKE_TOOLCHAIN_FILE="$DEVKITPRO/cmake/WiiU.cmake" \
         -DCMAKE_USER_MAKE_RULES_OVERRIDE="$here/no-pic.cmake" -DCMAKE_BUILD_TYPE=Release \
         -DCMAKE_INSTALL_PREFIX="$prefix" -DCMAKE_PREFIX_PATH="$prefix" -DBUILD_SHARED_LIBS=OFF \
-        -DNOISY_LOGGING=OFF -DCANONICAL_PREFIXES=ON -DCMAKE_POLICY_VERSION_MINIMUM=3.5 $launcher
+        -DNOISY_LOGGING=OFF -DCANONICAL_PREFIXES=ON $launcher
     ninja -C "$dir/build" -j"$jobs" woff2common woff2dec
     mkdir -p "$prefix/include/woff2"
     cp "$dir"/include/woff2/*.h "$prefix/include/woff2/"
@@ -315,10 +317,10 @@ build_woff2() {
 }
 
 build_nghttp2() {
-    dir=$(unpack nghttp2 nghttp2-1.70.0.tar.xz)
-    # nghttp2 1.70 drops the priority a request is submitted with. nghttp2/priority.patch puts one
+    dir=$(unpack nghttp2 nghttp2-1.72.0.tar.xz)
+    # nghttp2 1.72 drops the priority a request is submitted with. nghttp2/priority.patch puts one
     # that isn't the default into the request's HEADERS, which curl/http2.patch asks for.
-    patch -d "$dir" -p1 < "$here/nghttp2/priority.patch"
+    patch -F 0 -d "$dir" -p1 < "$here/nghttp2/priority.patch"
     (cd "$dir" && ./configure --host=powerpc-eabi --prefix="$prefix" --disable-shared --enable-static \
         --enable-lib-only CC="$compile" AR="$ar" RANLIB="$ranlib" CFLAGS="$cflags" CPPFLAGS="$cppflags" \
         LDFLAGS="$ldflags" LIBS="$libs" PKG_CONFIG="$pkgconfig")
@@ -327,18 +329,18 @@ build_nghttp2() {
 }
 
 build_curl() {
-    dir=$(unpack curl curl-8.22.0.tar.xz)
+    dir=$(unpack curl curl-8.24.0.tar.xz)
     # curl/http2.patch makes its HTTP/2 client open a connection with the SETTINGS, connection
     # WINDOW_UPDATE and HEADERS priority Safari sends. WEBKIT_HTTP2=0 keeps the engine on
     # HTTP/1.1.
-    patch -d "$dir" -p1 < "$here/curl/http2.patch"
+    patch -F 0 -d "$dir" -p1 < "$here/curl/http2.patch"
     # The switches devkitPro's wiiu-curl uses, with OpenSSL for WebKit's TLS code in place of
     # mbedTLS. No CA bundle or path: the engine brings its own.
     (cd "$dir" && ./configure --host=powerpc-eabi --prefix="$prefix" --disable-shared --enable-static \
-        --disable-ipv6 --disable-unix-sockets --disable-threaded-resolver --disable-pthreads \
-        --disable-socketpair --disable-ntlm --enable-websockets --disable-manual --disable-docs \
+        --disable-ipv6 --disable-unix-sockets --disable-threaded-resolver \
+        --disable-socketpair --enable-websockets --disable-manual --disable-docs \
         --disable-ldap --disable-rtsp --disable-dict --disable-telnet --disable-tftp --disable-pop3 \
-        --disable-imap --disable-smtp --disable-gopher --disable-mqtt --disable-smb \
+        --disable-imap --disable-smtp --disable-gopher --disable-mqtt \
         --with-openssl="$prefix" --with-libpsl --with-zlib --with-brotli="$prefix" --without-zstd \
         --without-libidn2 --with-nghttp2="$prefix" --without-ca-bundle --without-ca-path \
         CC="$compile" AR="$ar" RANLIB="$ranlib" CFLAGS="$cflags" CPPFLAGS="$cppflags" \
@@ -361,7 +363,7 @@ build_curl() {
 }
 
 build_ffmpeg() {
-    dir=$(unpack ffmpeg ffmpeg-9.0.2.tar.xz)
+    dir=$(unpack ffmpeg ffmpeg-9.0.3.tar.xz)
     # The decoders, demuxers and parsers of the full set in ffmpeg-sets.txt, the two bitstream
     # filters and swresample for VOD segments and progressive MP4. No protocols: the engine feeds
     # avformat through its own AVIOContext.

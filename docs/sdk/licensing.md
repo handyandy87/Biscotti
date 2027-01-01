@@ -49,7 +49,7 @@ All of these link statically.
 | wut | zlib license | Keep the notice in source. Verified, see below. |
 | newlib | Per-file: BSD-style (Red Hat, Berkeley and others) | Keep each file's notice; the binary-form clause asks for the notice in documentation. Verified for the file's text, unverified for which files an app links. |
 | libgcc, libstdc++ | GPL-3.0 or later with the GCC Runtime Library Exception 3.1 | None beyond the exception's conditions. Verified for the libstdc++ headers and the exception; unverified for the installed libgcc archive. |
-| Mozilla CA bundle in `fetch.sh` | MPL 2.0, per the page curl publishes it on; the file carries no license text | Verified for the page's statement, unverified for the text's source. |
+| Mozilla CA bundle in `fetch.sh` | MPL 2.0, per the page curl publishes it on; the file carries no license text | See `wiiu/licenses/MPL-2.0.txt`. |
 | CafeGLSL, the build-time shader compiler | MIT, text read from the release (see below) | Build machine only. Nothing of it links into an app. Verified for the license; unknown for the output. |
 
 ## Data an app downloads
@@ -78,7 +78,7 @@ row has a mark: Verified means I read the text named, Unverified means I didn't 
 | libstdc++ 16.1.0 headers | "Under Section 7 of GPL version 3, you are granted additional permissions described in the GCC Runtime Library Exception, version 3.1" | `exception` and other headers under `/opt/devkitpro/devkitPPC/powerpc-eabi/include/c++/16.1.0/` | Verified |
 | libgcc | Same license as libstdc++ in GCC's own tree. The installed `libgcc.a` carries no text, and the pacman record for `devkitppc-gcc-16.1.0-1` says `GPL-3.0-or-later`. | pacman record and the gcc include headers | Unverified for the archive itself |
 | GCC Runtime Library Exception 3.1, effect on the binary | Target Code made by combining the Runtime Library with Independent Modules may be propagated "under terms of your choice", if the compilation was an Eligible Compilation Process (GCC alone, or with GPL-compatible software). It adds that the exception implies no general presumption that third-party software is unaffected by the license of GCC. For Biscotti it means libgcc and libstdc++ add no terms of their own to an app's binary. The app is GPL-3.0 anyway. | `gnu.org/licenses/gcc-exception-3.1.html` | Verified (summary of the page, not the full text) |
-| Mozilla CA bundle `cacert-2026-09-25.pem` | "The PEM file is only a converted version of the original one and thus it is licensed under the same license as the Mozilla source file: MPL 2.0". The file's own header says "Certificate data from Mozilla as of: Fri Sep 25 03:12:01 2026 GMT", converted by `mk-ca-bundle.pl` 1.33. It has no license text. | `curl.se/docs/caextract.html` and the file's header | Verified for the page's statement. The MPL 2.0 text itself is not in this tree: unverified. |
+| Mozilla CA bundle `cacert-2026-12-03.pem` | The bundle has 113 roots from Mozilla as of Dec 3, 2026. curl converts them with `mk-ca-bundle.pl` 1.35 and lists MPL 2.0 as the license. | `curl.se/docs/caextract.html` and the file header | Verified. See `wiiu/licenses/MPL-2.0.txt`. |
 
 MPL 2.0 is a file-level copyleft. The bundle is shipped as a data file and not compiled in, so
 whatever an app does with it, the file's own terms stay MPL 2.0 and its source is the file.
@@ -153,8 +153,9 @@ under different terms, and `check-ffmpeg-license.py` fails the build on those an
 Whoever passes on an app built on Biscotti passes on its source with it: the app's own repo at the
 release's tag, and Biscotti's repo at the commit the app's `biscotti/` submodule pins. Biscotti's
 repo has the port, `webkitty.patch` and the build scripts, and `PINS` lists every download the build
-makes with its SHA-256, and the webkitty commit. Keeping those downloads available beside a release
-is not set up yet.
+makes with its SHA-256, and the webkitty commit. The [Biscotti release](releasing.md#source-files)
+includes the library downloads and a source archive of that commit. Each app release puts
+`SOURCE.txt` with the app tag and Biscotti commit, `NOTICE` and `licenses.zip` beside the `.wuhb`.
 
 ## Marks and Nintendo's files
 

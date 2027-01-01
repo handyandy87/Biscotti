@@ -114,7 +114,8 @@ antialiasing and slight hinting.
 
 The `draw2d` component links cairo, pixman, FreeType and libpng from the deps prefix, and fontconfig
 and libxml2 come along because this cairo is built with fontconfig, though Biscotti2D never calls
-it. The sample measures 2.4 MiB of code area against 0.3 MiB for `coresample`:
+it. Allow about 2.4 MiB of code area for the sample and 0.3 MiB for `coresample`. The figures
+below are estimates. Check the totals after linking for the console.
 
 | Library | Text |
 |---|---|

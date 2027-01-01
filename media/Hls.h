@@ -7,6 +7,8 @@
 
 #pragma once
 
+#include <algorithm>
+#include <cctype>
 #include <cstdint>
 #include <limits>
 #include <string>
@@ -137,6 +139,18 @@ struct MediaPlaylist {
     std::vector<AdCue> cues;
 };
 
+// Whether a URL's path ends in .m3u8, in any case. Its query and fragment don't count.
+inline bool isHlsUrl(const std::string& url)
+{
+    std::string path = url.substr(0, url.find_first_of("?#"));
+    const std::string extension = ".m3u8";
+    if (path.size() < extension.size())
+        return false;
+    return std::equal(extension.begin(), extension.end(), path.end() - extension.size(), [](char a, char b) {
+        return a == std::tolower(static_cast<unsigned char>(b));
+    });
+}
+
 bool isMaster(const std::string& text);
 // renditions, when given, gets every EXT-X-MEDIA in the master's order.
 bool parseMaster(const std::string& text, const std::string& url, std::vector<Variant>&, std::string& error,
@@ -151,7 +165,8 @@ int sameVariant(const Variant& old, const std::vector<Variant>& fresh);
 // seconds, -1 when it isn't one.
 double parseDate(const std::string&);
 
-// reference resolved against the URL of the playlist it came from.
+// reference resolved against the URL of the playlist it came from. Empty for an absolute URL that isn't
+// http or https, unless the playlist itself is a file:// one.
 std::string resolve(const std::string& base, const std::string& reference);
 
 } // namespace Media::Hls

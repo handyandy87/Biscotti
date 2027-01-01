@@ -340,7 +340,7 @@ WebKit's `CookieJarDB` keeps cookies in SQLite and asks it on every request and 
 `document.cookie`, on the engine thread. On the card that was most of a page load: on the page mix
 the jar's SQLite was 28 s of Bing's 45 s, 29 s of Wikipedia's and 12 s of w3schools', and the file
 grows with use. So SQLite runs on `:memory:` with WebKit's own schema and queries, and
-`data/cookie.jar.db` is only read at start and written whole behind the engine thread
+the profile's `cookie.jar.db` is only read at start and written whole behind the engine thread
 (`CookieJarMemoryWiiU.h`):
 
 - At start the file is read in one go, after `wiiu_recover_file`, and its cookies are copied in. A

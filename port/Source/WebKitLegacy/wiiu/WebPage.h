@@ -299,6 +299,8 @@ public:
     bool getAutofillElements(WTF::String &outlogin, WTF::String &outPassword);
     // The security origin of the login form's document, empty when there's no login form.
     WTF::String autofillOrigin();
+    // Whether the form's user name or password field has focus.
+    bool autofillFieldFocused();
     
     void setCursor(int);
     

@@ -63,7 +63,7 @@
  }
  
  int nghttp2_submit_ping(nghttp2_session *session, uint8_t flags,
-@@ -657,6 +660,7 @@
+@@ -697,6 +700,7 @@
  }
  
  static int32_t submit_request_shared(nghttp2_session *session,
@@ -71,7 +71,7 @@
                                       const nghttp2_nv *nva, size_t nvlen,
                                       const nghttp2_data_provider_wrap *dpw,
                                       void *stream_user_data) {
-@@ -667,9 +671,16 @@
+@@ -707,9 +711,16 @@
    }
  
    flags = set_request_flags(dpw);
@@ -90,7 +90,7 @@
  }
  
  int32_t nghttp2_submit_request(nghttp2_session *session,
-@@ -678,9 +689,8 @@
+@@ -718,9 +729,8 @@
                                 const nghttp2_data_provider *data_prd,
                                 void *stream_user_data) {
    nghttp2_data_provider_wrap dpw;
@@ -101,7 +101,7 @@
                                 nghttp2_data_provider_wrap_v1(&dpw, data_prd),
                                 stream_user_data);
  }
-@@ -691,9 +701,8 @@
+@@ -731,9 +741,8 @@
                                  const nghttp2_data_provider2 *data_prd,
                                  void *stream_user_data) {
    nghttp2_data_provider_wrap dpw;
@@ -112,7 +112,7 @@
                                 nghttp2_data_provider_wrap_v2(&dpw, data_prd),
                                 stream_user_data);
  }
-@@ -720,8 +729,8 @@
+@@ -760,8 +769,8 @@
    }
  
    flags = set_response_flags(dpw);

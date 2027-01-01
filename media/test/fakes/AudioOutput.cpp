@@ -200,6 +200,12 @@ void AudioOutput::setBus(const Audio::Bus& bus)
         Audio::Output::mix(m_source->voice(channel), rows[channel]);
 }
 
+// Nothing here takes a voice back.
+bool AudioOutput::lost()
+{
+    return false;
+}
+
 bool AudioOutput::held()
 {
     if (!m_source)

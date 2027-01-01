@@ -341,7 +341,7 @@ void listener()
     auto lease = owner.take(holder);
     unsigned stops = holder.stops;
     unsigned backs = holder.backs;
-    owner.setForegroundListener([&](bool foreground) {
+    owner.setForegroundListener(&heard, [&](bool foreground) {
         heard.push_back(std::string(foreground ? "acquire" : "release") + " after " + std::to_string(holder.stops - stops)
             + "/" + std::to_string(holder.backs - backs));
     });
@@ -349,9 +349,16 @@ void listener()
     check(heard.size() == 2, "it hears each");
     check(heard.size() == 2 && heard[0] == "release after 0/0", "the release before the holder");
     check(heard.size() == 2 && heard[1] == "acquire after 1/1", "the acquire after it");
-    owner.setForegroundListener(nullptr);
+    unsigned other = 0;
+    owner.setForegroundListener(&other, [&](bool) { ++other; });
     home();
-    check(heard.size() == 2, "nothing once it's taken off");
+    check(heard.size() == 4 && other == 2, "a second owner's hears them too");
+    owner.setForegroundListener(&other, nullptr);
+    home();
+    check(heard.size() == 6 && other == 2, "taking one off leaves the other");
+    owner.setForegroundListener(&heard, nullptr);
+    home();
+    check(heard.size() == 6, "nothing once it's taken off");
     lease.reset();
 }
 

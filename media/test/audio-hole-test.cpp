@@ -17,11 +17,13 @@
 #include "AudioTap.h"
 #include "FakeAudio.h"
 #include "FfmpegBackend.h"
+#include "PlayerTuning.h"
 #include "StreamPlayer.h"
 
 #include <chrono>
 #include <cstdio>
 #include <cstdlib>
+#include <filesystem>
 #include <fstream>
 #include <iterator>
 #include <algorithm>
@@ -127,6 +129,57 @@ bool writeFile(const std::string& path, const std::string& text)
     return static_cast<bool>(out);
 }
 
+void silentAudio(const std::string& base, const std::vector<std::vector<uint8_t>>& frames)
+{
+    using State = Biscotti::Player::State;
+    using Media::PlayerTuning::kSilentUnits;
+    // Keep the ADTS header but give the decoder only an end marker and padding.
+    auto empty = frames.front();
+    if (empty.size() <= 7) {
+        check(false, "the first ADTS frame has a payload");
+        return;
+    }
+    std::fill(empty.begin() + 7, empty.end(), 0);
+    empty[7] = 0xe0;
+    Media::StreamPlayer player(Media::StreamPlayer::Options { });
+    for (bool recover : { false, true }) {
+        Muxer muxer;
+        muxer.tables();
+        int64_t pts = 10 * 90000;
+        auto add = [&](const std::vector<uint8_t>& frame) {
+            muxer.pes(pts, frame);
+            pts += kFrameTicks;
+        };
+        if (recover) {
+            for (unsigned i = 0; i < kSilentUnits - 1; ++i)
+                add(empty);
+            add(frames.front());
+        }
+        for (unsigned i = 0; i < kSilentUnits; ++i)
+            add(empty);
+        if (recover) {
+            for (size_t i = 1; i < frames.size(); ++i)
+                add(frames[i]);
+        }
+        check(writeFile(base + "/zero.ts", std::string(muxer.bytes.begin(), muxer.bytes.end()))
+                && writeFile(base + "/index.m3u8", "#EXTM3U\n#EXT-X-TARGETDURATION:6\n#EXTINF:6,\nzero.ts\n"),
+            "the live audio fixture is ready");
+        FakeAudio::keep();
+        player.load("file://" + base + "/index.m3u8", 0);
+        player.play();
+        for (int i = 0; i < 300 && player.status().state != State::Error && FakeAudio::written().size() <= 2 * kFrame; ++i)
+            std::this_thread::sleep_for(std::chrono::milliseconds(10));
+        auto status = player.status();
+        if (recover)
+            check(status.state != State::Error && FakeAudio::written().size() > 2 * kFrame,
+                "the next load starts just under the limit and plays past a run of empty frames");
+        else
+            check(status.state == State::Error && status.error.message == "the audio didn't decode",
+                "audio with no decoded samples fails at the startup limit");
+        player.unload();
+    }
+}
+
 } // namespace
 
 // Reads the tap the way AudioDestinationWiiU renders, four 128-frame quanta a wake at 48 kHz, 40 ms
@@ -206,8 +259,8 @@ int main(int argc, char** argv)
     if (failures)
         return 1;
 
-    char folder[] = "/tmp/audio-hole-test-XXXXXX";
-    if (!mkdtemp(folder)) {
+    std::string base = std::filesystem::temp_directory_path() / "audio-hole-test-XXXXXX";
+    if (!mkdtemp(base.data())) {
         perror("mkdtemp");
         return 1;
     }
@@ -228,7 +281,6 @@ int main(int argc, char** argv)
         int64_t exact = start + (index + missing) * kFrameTicks;
         muxer.pes((exact + 45) / 90 * 90, frames[index]);
     }
-    std::string base = folder;
     double firstLength = kSecondSegment * 0.021333 + 0.021333;
     double secondLength = (frames.size() - kSecondSegment + 2) * 0.021333;
     char playlist[512];
@@ -426,10 +478,12 @@ int main(int argc, char** argv)
     }
     check(placed, "each hole comes out as silence of its length at its place, and nothing else does");
 
+    if (!vod && !tapped)
+        silentAudio(base, frames);
     unlink((base + "/zero.ts").c_str());
     unlink((base + "/one.ts").c_str());
     unlink((base + "/index.m3u8").c_str());
-    rmdir(folder);
+    rmdir(base.c_str());
     printf("%s\n", failures ? "FAIL" : "OK");
     return failures ? 1 : 0;
 }

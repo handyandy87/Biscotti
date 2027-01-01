@@ -665,7 +665,6 @@ public:
     bool dragging() const { return m_state == State::Dragging; }
     bool raw() const { return m_state == State::Raw; }
     bool gliding() const { return m_glide.running(); }
-    AxisLock::Axis lockedAxis() const { return m_axis.axis(); }
 
 private:
     enum class State {

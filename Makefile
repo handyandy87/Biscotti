@@ -51,10 +51,10 @@
 #   make community-jump-test   the Miiverse app jump: the anchor, the payload's checks and the read back, on the Mac
 #   make community-platform-test   capture permission, title context and revival helpers against stand-ins, on the Mac
 #   make community-bridge-test   window.wiiu.community's page script against a stand-in for the engine's calls, on the Mac
-#   make wake-host-test   the same through the Mac's own JavaScriptCore (Mac only, not in CI)
+#   make wake-host-test   the same through the Mac's own JavaScriptCore (Mac only)
 #   make chip-roundtrip   the chip JPEG community-test makes, decoded by sips and Pillow (Mac only, not in CI)
-#   make community-host-test   window.wiiu.community through the Mac's JavaScriptCore over the fake backend (Mac only, not in CI)
-#   make bridge-host-test   every Bridge.cpp installer through the Mac's JavaScriptCore against stand-ins for the app (Mac only, not in CI)
+#   make community-host-test   window.wiiu.community through the Mac's JavaScriptCore over the fake backend (Mac only)
+#   make bridge-host-test   every Bridge.cpp installer through the Mac's JavaScriptCore against stand-ins for the app (Mac only)
 #   make redditprobe   build/redditprobe/redditprobe.wuhb, redditprobe2.wuhb and redditprobe3.wuhb: the first fetches public Reddit feeds, comments and video playlists and saves what came back, the second tries header and cookie variants and measures the RSS feeds and their rate limit, the third replays the fetcher's steps after the old.reddit seed (listings, a thread, morechildren) and checks the video and image hosts
 #   make redditprobe-test   redditprobe's JSON, playlist, segment, header, cookie, RSS, morechildren and scrubber checks on invented fixtures, on the Mac
 #   make assetstest   build/assetstest/assetstest.wuhb, the browser title's art, sounds and files read by name
@@ -117,10 +117,37 @@
 # fetch first. native uses macOS's own ICU; wiiu builds ICU twice, once for the Mac so the
 # console build has its tools.
 
+# Check for optional probe sources before building any prerequisites.
+probe_dirs := assetstest atomictest audioprobe audiotest clockdst clockmalloc clocktest codegentest \
+    discoverytest entropytest entropytest-v2 fstest gx2test kpadtest miifiles painttest playertest \
+    redditprobe screentest sockettest testclient texmaptest wiimotetest
+
+define require_probe
+$(foreach goal,$(filter $(2),$(MAKECMDGOALS)),\
+    $(if $(wildcard $(1)/.),,$(error $(goal) needs $(1)/, which is missing from this checkout)))
+endef
+
+$(foreach dir,$(probe_dirs),$(call require_probe,$(dir),$(dir) $(dir)-%))
+$(call require_probe,wiimotetest,wiimote-chain-test wiimote-syntax)
+$(call require_probe,storagetest,storage-test storage-budget-test storage-quota-test account-profile-test)
+$(call require_probe,tlsedges,tls-edges-test)
+$(call require_probe,tlstest,openssl-trim-test)
+$(call require_probe,jitgrouptest,jit-group-test)
+$(call require_probe,ppcasmtest,ppc-assembler-%)
+$(call require_probe,ppcmasmtest,ppc-macro-assembler-%)
+$(call require_probe,ppcrbtest,llint-ppc-%)
+$(call require_probe,../wiiu,apps-syntax)
+$(call require_probe,../wiiu,media-unit-test vod-file-test)
+$(call require_probe,../reference,gamepad-golden-test)
+
 DEVKITPRO ?= /opt/devkitpro
-# One job per performance core. WebCore's unified sources take the best part of a gigabyte of
-# memory each under GCC, and more jobs than that on a 32 GB Mac sends it into swap.
-JOBS ?= $(shell sysctl -n hw.perflevel0.physicalcpu 2>/dev/null || nproc)
+JOBS ?= 4
+export JOBS
+
+# In front of a ThreadSanitizer program. GCC 13's stops with "unexpected memory mapping" on a Linux
+# kernel that randomizes addresses widely, so it runs without that where setarch can turn it off.
+# A container may not allow it, and macOS has no setarch.
+TSAN_RUN := $(shell setarch "$$(uname -m)" -R true 2>/dev/null && echo setarch "$$(uname -m)" -R)
 
 # Espresso's cores only keep lwarx/stwcx. atomic between them with a dcbst in front of each
 # stwcx., so every compile for the console assembles through espresso/as, which adds it. ccache
@@ -653,7 +680,8 @@ SQLITE_TRIM := build/sqlite-trim-test
 sqlite-trim-test:
 	rm -rf $(SQLITE_TRIM)
 	mkdir -p $(SQLITE_TRIM)
-	tar -xf src/sqlite-autoconf-3530400.tar.gz -C $(SQLITE_TRIM) --strip-components=1
+	tar -xf src/sqlite-3.53.7.tar.gz -C $(SQLITE_TRIM) --strip-components=1
+	$(MAKE) -C $(SQLITE_TRIM) -f Makefile.linux-generic -j$(JOBS) sqlite3.c
 	cc -O1 -w -DSQLITE_THREADSAFE=1 -DSQLITE_OMIT_WAL -DSQLITE_MAX_MMAP_SIZE=0 -DSQLITE_OMIT_LOAD_EXTENSION \
 		-DHAVE_USLEEP=1 $$(grep -v '^#' deps/sqlite-cuts.txt) -c $(SQLITE_TRIM)/sqlite3.c -o $(SQLITE_TRIM)/sqlite3.o
 	mkdir -p $(SQLITE_TRIM)/include
@@ -1539,7 +1567,7 @@ painttest-tsan:
 	mkdir -p build/painttest-tsan
 	c++ -std=c++17 -O1 -g -fsanitize=thread -Wall $$(pkg-config --cflags cairo freetype2) -o build/painttest-tsan/painttest \
 		painttest/main.cpp $$(pkg-config --libs cairo freetype2)
-	cd build/painttest-tsan && ./painttest
+	cd build/painttest-tsan && $(TSAN_RUN) ./painttest
 
 # painttest's harness on the Mac with its own verdict checked: a clean run exits 0, and a run with
 # one tile wrong in a pass before the last exits 1 and names that pass.
@@ -1569,7 +1597,7 @@ paint-policy-tsan: $(PAINT_POLICY_SOURCES)
 	mkdir -p $(PAINT_POLICY)
 	c++ -std=c++17 -O1 -g -fsanitize=thread -Wall -Iport/Source/WebCore/platform/graphics/wiiu -o $(PAINT_POLICY)/policy-tsan \
 		texmaptest/policy-test.cpp
-	$(PAINT_POLICY)/policy-tsan --queue
+	$(TSAN_RUN) $(PAINT_POLICY)/policy-tsan --queue
 
 # The GamePad's tight mode feeder on the Mac, with recorded button sequences and touches, the touch
 # track's filter and lift speed with synthetic stylus traces, the replay tool that runs a trace
@@ -1724,7 +1752,7 @@ foreground-test: present/foreground-test.cpp present/Foreground.h
 foreground-tsan: present/foreground-test.cpp present/Foreground.h
 	mkdir -p $(FOREGROUND)
 	c++ -std=c++17 -O0 -g -Wall -Wextra -pthread -fsanitize=thread -Ipresent -o $(FOREGROUND)/foreground-tsan present/foreground-test.cpp
-	$(FOREGROUND)/foreground-tsan
+	$(TSAN_RUN) $(FOREGROUND)/foreground-tsan
 
 # The gate the Wii Remote and GamePad reader threads wait on while HOME has the foreground.
 PARKGATE := build/park-gate
@@ -1746,7 +1774,7 @@ bounded-wait-test: present/bounded-wait-test.cpp present/BoundedWait.h
 	c++ -std=c++17 -O1 -g -Wall -Wextra -Werror -pthread -fsanitize=address,undefined -Ipresent -o $(BOUNDEDWAIT)/bounded-wait-asan present/bounded-wait-test.cpp
 	$(BOUNDEDWAIT)/bounded-wait-asan
 	c++ -std=c++17 -O1 -g -Wall -Wextra -Werror -pthread -fsanitize=thread -Ipresent -o $(BOUNDEDWAIT)/bounded-wait-tsan present/bounded-wait-test.cpp
-	$(BOUNDEDWAIT)/bounded-wait-tsan
+	$(TSAN_RUN) $(BOUNDEDWAIT)/bounded-wait-tsan
 	python3 webtest/shutdown-test.py
 
 # The env switch reader, the address cuts and the load line's repeat check the apps' engine threads share.
@@ -1831,7 +1859,7 @@ samples-syntax:
 # Each app's console files through devkitPPC, -fsyntax-only. DEPS_PREFIX names the built dependencies.
 .PHONY: apps-syntax
 apps-syntax:
-	for app in biscottiweb wiiu/TwitchU wiiu/RedditU wiiu/SpotifyConnectU; do sh ../$$app/syntax.sh || exit 1; done
+	for app in wiiu/BiscottiWeb wiiu/TwitchU wiiu/RedditU wiiu/SpotifyConnectU; do sh ../$$app/syntax.sh || exit 1; done
 	DEVKITPRO=$${DEVKITPRO:-/opt/devkitpro} $(MAKE) -C ../wiiu/LitefinU syntax
 
 # The screensaver's idle manager on a fake clock with fake players.
@@ -1852,7 +1880,7 @@ boot-hold-test: present/boot-hold-test.cpp present/BootHold.h
 	$(BOOT_HOLD)/boot-hold-test
 
 # The screensaver's frames for each app drawn on the Mac into build/idle-render/png (IDLE_RENDER_DIR=dir changes
-# it), with a labeled sheet per app in its sheets folder. Needs MacPorts' cairo, like biscottiweb's settings-render.
+# it), with a labeled sheet per app in its sheets folder. Needs MacPorts' cairo.
 # Not in CI.
 IDLE_RENDER := build/idle-render
 IDLE_RENDER_DIR ?= $(IDLE_RENDER)/png
@@ -1923,7 +1951,7 @@ testclient-olvimport:
 # check-olv-import.py over small ELFs it builds itself.
 .PHONY: testclient-olv-import-check-test
 testclient-olv-import-check-test:
-	python3 testclient/checks/check-olv-import-test.py
+	python3 olv-import/check-olv-import-test.py
 
 # The test client's runner and results on the Mac: plan filters, env switches, fake modules that
 # pass, fail, throw, hang and run slow, resources held past a timeout, prompts, the results files
@@ -2147,7 +2175,7 @@ DRAW2D_FONT ?= /System/Library/Fonts/Supplemental/Arial.ttf
 
 draw2d-canvas-test: present/draw2d-canvas-test.cpp present/Biscotti2D.cpp present/Biscotti2D.h present/Draw2DRegion.h present/PngFile.h present/CardFile.h
 	mkdir -p $(DRAW2D)
-	c++ -std=c++17 -O1 -g -fsanitize=address,undefined -Wall -Wextra -Ipresent -I/opt/local/include/cairo -I/opt/local/include/freetype2 \
+	c++ -std=c++17 -O1 -g -fsanitize=address,undefined -Wall -Wextra -Ipresent -I/opt/local/include -I/opt/local/include/cairo -I/opt/local/include/freetype2 \
 		-o $(DRAW2D)/draw2d-canvas-test present/draw2d-canvas-test.cpp present/Biscotti2D.cpp -L/opt/local/lib -lcairo -lfreetype
 	$(DRAW2D)/draw2d-canvas-test $(DRAW2D_FONT) samples/draw2d/content/wheel.png $(DRAW2D)/sheet.png
 
@@ -2197,7 +2225,7 @@ ui-sounds-test:
 sound-trace-tsan:
 	mkdir -p $(UI_SOUNDS_TEST)
 	c++ -std=c++20 -O1 -g -fsanitize=thread -Wall -Wextra -Ipresent -o $(UI_SOUNDS_TEST)/sound-trace-tsan present/sound-trace-test.cpp
-	$(UI_SOUNDS_TEST)/sound-trace-tsan
+	$(TSAN_RUN) $(UI_SOUNDS_TEST)/sound-trace-tsan
 
 # The keyboard's key taps are the console keyboard's own: nothing in the apps, the page switch or the
 # playback hold reaches them.
@@ -2313,7 +2341,7 @@ decode-queue-tsan: $(DECODE_QUEUE_SOURCES)
 	mkdir -p $(DECODE_QUEUE)
 	c++ -std=c++17 -O1 -g -fsanitize=thread -Wall -Iport/Source/WebCore/platform/graphics/wiiu -o $(DECODE_QUEUE)/decode-queue-tsan \
 		webtest/decode-queue-test.cpp
-	$(DECODE_QUEUE)/decode-queue-tsan
+	$(TSAN_RUN) $(DECODE_QUEUE)/decode-queue-tsan
 
 # wut and the screen's quad shader, so it needs none of the engine built either.
 gx2test:
@@ -2606,23 +2634,23 @@ $(MEDIA_TEST)/h264-test: media/test/h264-test.cpp media/H264.cpp media/H264.h
 clip-report-test: $(MEDIA_TEST)/clip-report-test
 	$(MEDIA_TEST)/clip-report-test $(FILES)
 
-$(MEDIA_TEST)/clip-report-test: media/test/clip-report-test.cpp media/ClipReport.cpp media/ClipReport.h media/H264.cpp media/H264.h
+$(MEDIA_TEST)/clip-report-test: media/test/clip-report-test.cpp media/ClipReport.cpp media/ClipReport.h media/BigEndian.h media/H264.cpp media/H264.h
 	mkdir -p $(MEDIA_TEST)
 	c++ -std=c++17 -O1 -Wall -Wextra -Imedia -o $@ media/test/clip-report-test.cpp media/ClipReport.cpp media/H264.cpp
 
-$(MEDIA_TEST)/fmp4-test: media/test/fmp4-test.cpp media/Fmp4Demuxer.cpp media/Fmp4Demuxer.h
+$(MEDIA_TEST)/fmp4-test: media/test/fmp4-test.cpp media/Fmp4Demuxer.cpp media/Fmp4Demuxer.h media/BigEndian.h
 	mkdir -p $(MEDIA_TEST)
 	c++ -std=c++17 -O1 -Wall -Wextra -Imedia -o $@ media/test/fmp4-test.cpp media/Fmp4Demuxer.cpp
 
 $(MEDIA_TEST)/aac-test: media/test/aac-test.cpp media/AacDecoder.cpp media/AacDecoder.h media/Fmp4Demuxer.cpp \
-		media/Fmp4Demuxer.h $(FFMPEG_HOST)/lib/libavcodec.a
+		media/Fmp4Demuxer.h media/BigEndian.h $(FFMPEG_HOST)/lib/libavcodec.a
 	mkdir -p $(MEDIA_TEST)
 	c++ -std=c++17 -O2 -Wall -Wextra -Imedia -I$(FFMPEG_HOST)/include -o $@ media/test/aac-test.cpp \
 		media/AacDecoder.cpp media/Fmp4Demuxer.cpp $(FFMPEG_HOST)/lib/libavcodec.a $(FFMPEG_HOST)/lib/libswresample.a \
 		$(FFMPEG_HOST)/lib/libavutil.a
 
 $(MEDIA_TEST)/audio-decode-test: media/test/audio-decode-test.cpp media/AudioDecoder.cpp media/AudioDecoder.h \
-		media/audio/Layout.cpp media/audio/Loudness.cpp media/audio/Layout.h media/AacDecoder.cpp media/AacDecoder.h media/Fmp4Demuxer.cpp media/Fmp4Demuxer.h $(FFMPEG_HOST)/lib/libavcodec.a
+		media/audio/Layout.cpp media/audio/Loudness.cpp media/audio/Layout.h media/AacDecoder.cpp media/AacDecoder.h media/Fmp4Demuxer.cpp media/Fmp4Demuxer.h media/BigEndian.h $(FFMPEG_HOST)/lib/libavcodec.a
 	mkdir -p $(MEDIA_TEST)
 	c++ -std=c++17 -O2 -Wall -Wextra -Imedia -I$(FFMPEG_HOST)/include -o $@ media/test/audio-decode-test.cpp \
 		media/AudioDecoder.cpp media/audio/Layout.cpp media/audio/Loudness.cpp media/AacDecoder.cpp media/Fmp4Demuxer.cpp $(FFMPEG_HOST)/lib/libavformat.a \
@@ -2646,7 +2674,7 @@ level-test: $(MEDIA_TEST)/level-test
 AUDIO_FILES := media/test/five-one.m4a ../leanback/bamboo-0a0d8c75/sound/cross-enter.mp3 \
 	../leanback/bamboo-0a0d8c75/sound/cross-enter.wav
 $(MEDIA_TEST)/audio-file-test: media/test/audio-file-test.cpp media/AudioFile.cpp media/AudioFile.h media/AudioDecoder.cpp \
-		media/AudioDecoder.h media/audio/Layout.cpp media/audio/Loudness.cpp media/audio/Layout.h media/FfmpegDemuxer.cpp media/FfmpegDemuxer.h media/Demuxer.h \
+		media/AudioDecoder.h media/audio/Layout.cpp media/audio/Loudness.cpp media/audio/Layout.h media/FfmpegDemuxer.cpp media/FfmpegDemuxer.h media/BigEndian.h media/Demuxer.h \
 		$(FFMPEG_HOST)/lib/libavcodec.a
 	mkdir -p $(MEDIA_TEST)
 	c++ -std=c++17 -O1 -Wall -Wextra -Imedia -I$(FFMPEG_HOST)/include -o $@ media/test/audio-file-test.cpp \
@@ -2657,18 +2685,18 @@ $(MEDIA_TEST)/audio-file-test: media/test/audio-file-test.cpp media/AudioFile.cp
 audio-file-test: $(MEDIA_TEST)/audio-file-test
 	$(MEDIA_TEST)/audio-file-test $(AUDIO_FILES)
 
-$(MEDIA_TEST)/ts-test: media/test/ts-test.cpp media/TsDemuxer.cpp media/TsDemuxer.h media/Demuxer.h media/H264.cpp media/H264.h \
+$(MEDIA_TEST)/ts-test: media/test/ts-test.cpp media/TsDemuxer.cpp media/TsDemuxer.h media/BigEndian.h media/Demuxer.h media/H264.cpp media/H264.h \
 		media/Mpeg2.cpp media/Mpeg2.h
 	mkdir -p $(MEDIA_TEST)
 	c++ -std=c++17 -O1 -Wall -Wextra -Imedia -o $@ media/test/ts-test.cpp media/TsDemuxer.cpp media/H264.cpp media/Mpeg2.cpp
 
 $(MEDIA_TEST)/ffmpeg-demux-test: media/test/ffmpeg-demux-test.cpp media/FfmpegDemuxer.cpp media/FfmpegDemuxer.h \
-		media/Fmp4Demuxer.cpp media/Fmp4Demuxer.h media/Demuxer.h $(FFMPEG_HOST)/lib/libavcodec.a
+		media/Fmp4Demuxer.cpp media/Fmp4Demuxer.h media/BigEndian.h media/Demuxer.h $(FFMPEG_HOST)/lib/libavcodec.a
 	mkdir -p $(MEDIA_TEST)
 	c++ -std=c++17 -O1 -Wall -Wextra -Imedia -I$(FFMPEG_HOST)/include -o $@ media/test/ffmpeg-demux-test.cpp \
 		media/FfmpegDemuxer.cpp media/Fmp4Demuxer.cpp $(FFMPEG_HOST)/lib/libavformat.a $(FFMPEG_LIBS)
 
-$(MEDIA_TEST)/audio-formats-test: media/test/audio-formats-test.cpp media/FfmpegDemuxer.cpp media/FfmpegDemuxer.h media/AudioDecoder.cpp \
+$(MEDIA_TEST)/audio-formats-test: media/test/audio-formats-test.cpp media/FfmpegDemuxer.cpp media/FfmpegDemuxer.h media/BigEndian.h media/AudioDecoder.cpp \
 		media/AudioDecoder.h media/audio/Layout.cpp media/audio/Loudness.cpp media/Demuxer.h $(FFMPEG_HOST)/lib/libavcodec.a
 	mkdir -p $(MEDIA_TEST)
 	c++ -std=c++17 -O1 -Wall -Wextra -Imedia -I$(FFMPEG_HOST)/include -o $@ media/test/audio-formats-test.cpp media/FfmpegDemuxer.cpp \
@@ -2731,7 +2759,7 @@ $(MEDIA_TEST)/url-log-test: media/test/url-log-test.cpp media/UrlLog.h
 # Byte ranges past 64 bits, a whole answer cut to one, and ID3 extended headers past their tag,
 # under ASan and UBSan.
 $(MEDIA_TEST)/media-bounds-test: media/test/media-bounds-test.cpp media/Fetcher.h media/Hls.cpp media/Hls.h media/TsDemuxer.cpp \
-		media/TsDemuxer.h media/Demuxer.h media/H264.cpp media/Mpeg2.cpp
+		media/TsDemuxer.h media/BigEndian.h media/Demuxer.h media/H264.cpp media/Mpeg2.cpp
 	mkdir -p $(MEDIA_TEST)
 	c++ -std=c++17 -O1 -g -Wall -Wextra -fsanitize=address,undefined -fno-sanitize-recover=all -Imedia -o $@ media/test/media-bounds-test.cpp \
 		media/Hls.cpp media/TsDemuxer.cpp media/H264.cpp media/Mpeg2.cpp
@@ -2782,7 +2810,7 @@ $(MEDIA_TEST)/element-test: media/test/element-test.cpp media/ElementRouter.cpp 
 
 # The engine's SourceBuffer parse step over captured fragmented MP4, DASH and HLS alike.
 $(MEDIA_TEST)/append-parser-test: media/test/append-parser-test.cpp media/AppendParser.cpp media/AppendParser.h \
-		media/Fmp4Demuxer.cpp media/Fmp4Demuxer.h media/Demuxer.h
+		media/Fmp4Demuxer.cpp media/Fmp4Demuxer.h media/BigEndian.h media/Demuxer.h
 	mkdir -p $(MEDIA_TEST)
 	c++ -std=c++17 -O1 -Wall -Wextra -Imedia -o $@ media/test/append-parser-test.cpp media/AppendParser.cpp media/Fmp4Demuxer.cpp
 
@@ -2899,7 +2927,7 @@ media-unit-test: $(MEDIA_TEST)/curl-fetcher-test $(MEDIA_TEST)/redirect-headers-
 	$(MEDIA_TEST)/audio-output-test
 	$(MEDIA_TEST)/audio-feed-test
 	$(MEDIA_TEST)/end-trace-test
-	$(MEDIA_TEST)/audio-output-tsan
+	$(TSAN_RUN) $(MEDIA_TEST)/audio-output-tsan
 	$(MEDIA_TEST)/audio-load-test
 	$(MEDIA_TEST)/player-health-test
 	$(MEDIA_TEST)/core-load-test
@@ -2943,7 +2971,7 @@ $(MEDIA_TEST)/capabilities-answer-test: media/test/capabilities-answer-test.cpp 
 	mkdir -p $(MEDIA_TEST)
 	c++ -std=c++17 -O1 -Wall -Wextra -Imedia -o $@ media/test/capabilities-answer-test.cpp
 
-$(MEDIA_TEST)/fmp4-refuse-test: media/test/fmp4-refuse-test.cpp media/Fmp4Demuxer.cpp media/Fmp4Demuxer.h
+$(MEDIA_TEST)/fmp4-refuse-test: media/test/fmp4-refuse-test.cpp media/Fmp4Demuxer.cpp media/Fmp4Demuxer.h media/BigEndian.h
 	mkdir -p $(MEDIA_TEST)
 	c++ -std=c++17 -O1 -g -fsanitize=address,undefined -Wall -Wextra -Imedia -o $@ media/test/fmp4-refuse-test.cpp media/Fmp4Demuxer.cpp
 
@@ -2963,11 +2991,11 @@ audio-tap-tsan: media/test/audio-tap-test.cpp media/AudioTap.h
 	mkdir -p $(MEDIA_TEST)
 	c++ -std=c++17 -O1 -g -fsanitize=thread -Wall -Wextra -pthread -Imedia -o $(MEDIA_TEST)/audio-tap-tsan \
 		media/test/audio-tap-test.cpp
-	$(MEDIA_TEST)/audio-tap-tsan
+	$(TSAN_RUN) $(MEDIA_TEST)/audio-tap-tsan
 
 # The stitched-ad fixtures through Hls and the demuxers. They're checked in, so CI needs no captures.
 $(MEDIA_TEST)/ad-fixtures-test: media/test/ad-fixtures-test.cpp media/Hls.cpp media/Hls.h media/TsDemuxer.cpp \
-		media/TsDemuxer.h media/Fmp4Demuxer.cpp media/Fmp4Demuxer.h media/Demuxer.h media/H264.cpp media/H264.h media/Mpeg2.cpp
+		media/TsDemuxer.h media/Fmp4Demuxer.cpp media/Fmp4Demuxer.h media/BigEndian.h media/Demuxer.h media/H264.cpp media/H264.h media/Mpeg2.cpp
 	mkdir -p $(MEDIA_TEST)
 	c++ -std=c++17 -O1 -Wall -Wextra -Imedia -o $@ media/test/ad-fixtures-test.cpp media/Hls.cpp media/TsDemuxer.cpp \
 		media/Fmp4Demuxer.cpp media/H264.cpp media/Mpeg2.cpp
@@ -3266,7 +3294,7 @@ build/ffmpeg-host.stamp: FORCE
 FORCE:
 .PHONY: FORCE
 
-$(FFMPEG_HOST)/lib/libavcodec.a: src/ffmpeg-9.0.2.tar.xz build/ffmpeg-host.stamp
+$(FFMPEG_HOST)/lib/libavcodec.a: src/ffmpeg-9.0.3.tar.xz build/ffmpeg-host.stamp
 	rm -rf build/ffmpeg-host-src $(FFMPEG_HOST)
 	mkdir -p build/ffmpeg-host-src
 	tar -xf $< -C build/ffmpeg-host-src --strip-components=1

@@ -1,9 +1,10 @@
 // Mac only: window.wiiu.gamepad in a real JavaScriptCore, the Mac's own framework. GamePadBinding.cpp
 // as it is (the Makefile takes its WebKit.h include out), so the page's calls go through the C API
-// callbacks the console uses. Not in the CI lists: Linux has no JavaScriptCore framework.
+// callbacks the console uses.
 //
 //   make gamepad-host-test
 
+#include "BindingValues.h"
 #include "GamePadBinding.h"
 
 #include <JavaScriptCore/JavaScriptCore.h>
@@ -36,6 +37,29 @@ static std::string run(JSGlobalContextRef context, const std::string& source)
     return out;
 }
 
+// The string and property helpers every binding shares.
+static void bindingValues(JSGlobalContextRef context)
+{
+    using namespace Biscotti;
+    JSValueRef exception = nullptr;
+    const std::string accents = "Pok\xC3\xA9mon \xF0\x9F\x8E\xAE";
+    check(toStdString(context, toJSString(context, accents), &exception) == accents && !exception, "a UTF-8 string comes back as it went in");
+    check(toStdString(context, toJSString(context, static_cast<const char*>(nullptr)), &exception).empty() && !exception, "a null string is empty");
+
+    JSObjectRef object = JSObjectMake(context, nullptr, nullptr);
+    setProperty(context, object, "open", JSValueMakeNumber(context, 1));
+    setProperty(context, object, "fixed", JSValueMakeNumber(context, 2), kJSPropertyAttributeReadOnly);
+    setProperty(context, object, "open", JSValueMakeNumber(context, 3));
+    setProperty(context, object, "fixed", JSValueMakeNumber(context, 4));
+    check(toStdString(context, getProperty(context, object, "open", &exception), &exception) == "3"
+        && toStdString(context, getProperty(context, object, "fixed", &exception), &exception) == "2", "setProperty takes its attributes, none by default");
+
+    JSStringRef source = JSStringCreateWithUTF8CString("({ toString() { throw 'no' } })");
+    JSValueRef thrower = JSEvaluateScript(context, source, nullptr, nullptr, 1, nullptr);
+    JSStringRelease(source);
+    check(toStdString(context, thrower, &exception).empty() && exception, "a toString that throws gives an empty string and the exception");
+}
+
 int main()
 {
     using namespace Biscotti;
@@ -50,6 +74,7 @@ int main()
     auto* binding = new (storage) GamePadBinding(handlers);
 
     JSGlobalContextRef context = JSGlobalContextCreate(nullptr);
+    bindingValues(context);
     std::string error;
     binding->install(context, error);
     check(error.empty() && binding->object(), "install", error);

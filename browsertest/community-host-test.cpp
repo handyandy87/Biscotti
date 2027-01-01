@@ -2,12 +2,12 @@
 // it is (the Makefile takes its WebKit.h include out), installBridge and installCommunity on a
 // global context, and a Community::Service over the fake backend and a fake clock, so the page's
 // calls go through the C API callbacks the console uses and the answers come back through
-// notifyCommunity the way the engine's timer hands them. Not in the CI lists: Linux has no
-// JavaScriptCore framework.
+// notifyCommunity the way the engine's timer hands them.
 //
 //   make community-host-test
 
 #include "Bridge.h"
+#include "BiscottiBrowsing.h"
 #include "TestPng.h"
 
 #include <JavaScriptCore/JavaScriptCore.h>
@@ -19,7 +19,7 @@
 
 namespace Biscotti {
 // Bridge.cpp's installCookies calls these, and nothing here does.
-int deleteHostData(const std::string&) { return 0; }
+HostDataDeleted deleteHostData(const std::string&) { return { }; }
 bool signInAllowed() { return true; }
 }
 

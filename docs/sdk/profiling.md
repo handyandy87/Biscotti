@@ -73,5 +73,5 @@ Lines go through the App's log. webtest's go to its own `results.txt`.
 
 `make biscottiprofile-test` runs the session against a fake backend on the Mac: no file and no
 directory mean no calls, the settings and their clamps, the frame and time limits, one write. `make
-biscottiapp-test` covers the App's hookup. `make biscottiapp-syntax` and `make apps-syntax` check
+biscottiapp-test` covers the App's hookup. `make biscottiapp-syntax` checks
 the console side through devkitPPC.

@@ -46,8 +46,6 @@ has the log lines and the details.
 - The `NativeAssets` object owns every asset it loaded. A pointer from `open` stays good until the
   next `load` or until the object goes away.
 - `NATIVE_ASSETS` and `NATIVE_ASSETS_PACKED` in `env.txt` choose the source and the packed folder.
-- `webkit/assetstest/` is the console app that loads every family and logs each one's source,
-  count, bytes and time.
 
 ## What an app may ship
 

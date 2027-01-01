@@ -2,8 +2,8 @@
 
 ## Numbers
 
-- **Biscotti** is at 0.2.0, tagged `0.x.y`. The number is `BISCOTTI_VERSION` in `BiscottiVersion.h`,
-  and the engine logs it as `biscotti: 0.2.0, window.wiiu 1.27.0` at the start of `initialize()`.
+- **Biscotti** is at 0.2.4, tagged `0.x.y`. The number is `BISCOTTI_VERSION` in `BiscottiVersion.h`,
+  and the engine logs it as `biscotti: 0.2.4, window.wiiu 1.27.0` at the start of `initialize()`.
   See [stability](stability.md).
 - **`window.wiiu`** has its own semver in `BridgeVersion.h`, since pages check it. A new member
   or capability is a minor, a change to an existing member's shape is a major, and a fix is a patch.
@@ -58,8 +58,7 @@ or changes name says so in the release notes. `Biscotti.h` leaves the internal h
 
 ## License
 
-Biscotti is GPL-3.0 for 0.1. This page records that, and [licensing](licensing.md) says what each
-component asks of an app.
+Biscotti is GPL-3.0. [Licensing](licensing.md) says what each component asks of an app.
 
 ## Support
 

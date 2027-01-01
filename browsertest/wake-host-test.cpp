@@ -1,11 +1,12 @@
 // Mac only: window.wiiu.wake in a real JavaScriptCore, the Mac's own framework. Bridge.cpp as it is
 // (the Makefile takes its WebKit.h include out), installBridge and installWake on a global context,
 // and a Wake::Service over fakes, so the page's calls go through the C API callbacks the console
-// uses. Not in the CI lists: Linux has no JavaScriptCore framework.
+// uses.
 //
 //   make wake-host-test
 
 #include "Bridge.h"
+#include "BiscottiBrowsing.h"
 #include "wake-fakes.h"
 
 #include <JavaScriptCore/JavaScriptCore.h>
@@ -14,7 +15,7 @@
 
 namespace Biscotti {
 // Bridge.cpp's installCookies calls these, and nothing here does.
-int deleteHostData(const std::string&) { return 0; }
+HostDataDeleted deleteHostData(const std::string&) { return { }; }
 bool signInAllowed() { return true; }
 }
 

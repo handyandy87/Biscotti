@@ -102,9 +102,8 @@ public:
     // own planes, and a line with its coefficients, gains and trim.
     bool folded() const { return m_folded; }
     std::string foldNote() const;
-    // Samples the limiter has turned down so far, and the lowest gain it went to.
+    // Samples the limiter has turned down so far.
     uint64_t limited() const { return m_limiter.limited(); }
-    float limiterLowest() const { return m_limiter.lowestGain(); }
     const std::string& error() const { return m_error; }
 
 private:

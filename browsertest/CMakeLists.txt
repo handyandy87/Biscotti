@@ -77,7 +77,7 @@ ffmpeg_set(browsertest today)
 # The app's /vol/content: the test pages in tests/, ICU's data and the images WebCore asks for by
 # name in resources/, the engine's roots curl checks HTTPS against as CA_BUNDLE, and any files in
 # EXTRA_ROOTS. CA_BUNDLE is Mozilla's, as fetch.sh gets it from curl.
-set(CA_BUNDLE "${CMAKE_CURRENT_SOURCE_DIR}/../src/cacert-2026-09-25.pem" CACHE FILEPATH "PEM root certificates, shipped as ca-bundle.crt")
+set(CA_BUNDLE "${CMAKE_CURRENT_SOURCE_DIR}/../src/cacert-2026-12-03.pem" CACHE FILEPATH "PEM root certificates, shipped as ca-bundle.crt")
 set(EXTRA_ROOTS "" CACHE STRING "more PEM root certificates for the app to trust, a list of files")
 set(CONTENT_DIR "${CMAKE_CURRENT_BINARY_DIR}/content")
 file(MAKE_DIRECTORY "${CONTENT_DIR}/resources" "${CONTENT_DIR}/tests")

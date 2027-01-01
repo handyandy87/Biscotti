@@ -45,6 +45,10 @@ void attach(CURL*);
 // A stream handle gets neither.
 void setUpHandle(CURL*, CURLSH* share, bool stream);
 
+// Empties the file and keeps the hosts known now out of it. curl can't drop them from its share, so
+// requests to them stay on https until the app closes. One that sends the header again goes back in.
+void forgetHosts();
+
 // Forgets what was loaded and what was last saved. For the test.
 void reset();
 

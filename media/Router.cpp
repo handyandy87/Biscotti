@@ -2,10 +2,10 @@
 
 #include "Router.h"
 
+#include "Hls.h"
 #include "PlaybackRate.h"
 
 #include <algorithm>
-#include <cctype>
 #include <chrono>
 #include <cstdio>
 #include <cstdlib>
@@ -26,17 +26,6 @@ constexpr size_t kStackSize = 512 * 1024;
 // How long unload waits for the screen to let go of a backend's last picture. The screen asks
 // every frame while the app has the foreground.
 constexpr auto kScreenWait = std::chrono::milliseconds(100);
-
-bool isHlsUrl(const std::string& url)
-{
-    std::string path = url.substr(0, url.find_first_of("?#"));
-    const std::string extension = ".m3u8";
-    if (path.size() < extension.size())
-        return false;
-    return std::equal(extension.begin(), extension.end(), path.end() - extension.size(), [](char a, char b) {
-        return a == std::tolower(static_cast<unsigned char>(b));
-    });
-}
 
 // The URL's path, for the log: no scheme, host, query or fragment.
 std::string pathOf(const std::string& url)
@@ -487,7 +476,7 @@ void Router::probe(std::string url)
     Probe probe;
     Error error;
     bool ok = true;
-    if (isHlsUrl(url))
+    if (Hls::isHlsUrl(url))
         ok = probeHls(url, probe, error);
     std::lock_guard<std::mutex> locker(m_lock);
     if (m_stop)
@@ -567,7 +556,7 @@ bool Router::probeHls(const std::string& url, Probe& probe, Error& error)
 bool Router::fetch(const std::string& url, Response& response, Error& error)
 {
     for (int attempt = 1;; ++attempt) {
-        response = m_fetcher->get(url, m_stop);
+        response = m_fetcher->getLimited(url, Hls::kPlaylistLimits, m_stop);
         if (m_stop)
             return false;
         failCutShort(response);

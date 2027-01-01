@@ -1,11 +1,11 @@
 // Mac only: every installer in Bridge.cpp run in a real JavaScriptCore with stand-ins for the app's
 // side, so the page's calls cross the C API the way the console's do. Bridge.cpp as it is (the
-// Makefile takes its WebKit.h include out). Not in the CI lists: Linux has no JavaScriptCore
-// framework.
+// Makefile takes its WebKit.h include out).
 //
 //   make bridge-host-test
 
 #include "Bridge.h"
+#include "BiscottiBrowsing.h"
 #include "Biscotti.h"
 
 #include <JavaScriptCore/JavaScriptCore.h>
@@ -13,8 +13,8 @@
 #include <string>
 
 namespace Biscotti {
-// Bridge.cpp's installCookies calls these, and nothing here does.
-int deleteHostData(const std::string&) { return 0; }
+// Bridge.cpp's installCookies calls these.
+HostDataDeleted deleteHostData(const std::string&) { return { }; }
 bool signInAllowed() { return true; }
 }
 

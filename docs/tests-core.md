@@ -36,7 +36,6 @@ and heap functions are, and with an empty `sd:/wiiu/atomictest/dump-code` their 
 too, read straight out of coreinit's code. Last come the result lines and "done", and 5 s later it
 goes back to the menu.
 
-    make atomictest
     sd:/wiiu/apps/atomictest.wuhb
     sd:/wiiu/atomictest/results.txt    what it logs, which the system log gets too
 
@@ -87,7 +86,7 @@ and the soak goes on. Threads that don't come back 10 s after their half end it.
     soak result: PASS after 30 min; rewritten 30 halves, ...; plain 30 halves, ...; erratum not seen
 
 with FAIL when the rewritten arm got something wrong and CUT SHORT for HOME or stuck plain threads.
-`make atomictest-soak-test` checks the bookkeeping on the Mac and runs the shapes on three threads
+The Mac test checks the bookkeeping and runs the shapes on three threads
 for 10 s, with and without an arm that drops updates on purpose.
 
 ## entropytest
@@ -109,7 +108,6 @@ value's share and how well a lag predictor and a Markov predictor guess the next
 bits of min-entropy per sample, and the lowest of the three is the one to count on. It goes back to
 the menu 5 s after "done".
 
-    make entropytest
     sd:/wiiu/apps/entropytest.wuhb
     sd:/wiiu/entropytest/    what it writes, about 8 MB
 
@@ -140,7 +138,6 @@ reads the `.u16.bin` files too.
 `ENTROPY_RESTART_SAMPLES=<n>` samples (1000 by default, up to 100000), to `restart-coreN.u16.bin`.
 `ENTROPY_ONLY=1` skips the tests above and runs only the modes that are on.
 
-    make entropytest-v2
     sd:/wiiu/apps/entropytest-v2.wuhb
     sd:/wiiu/entropytest-v2/    what it writes, about 17 MB
 
@@ -153,7 +150,6 @@ slot, `wiiu_clock_start`'s offset and its source, then `time()`, `gettimeofday` 
 `clock_gettime` clocks, and `TZ` with what `localtime_r` makes of the time. `env.txt` in its folder
 takes `WEBKIT_UTC_OFFSET_MIN` like the engine's. It goes back to the menu 10 s after `done`.
 
-    make clocktest
     sd:/wiiu/apps/clocktest.wuhb
     sd:/wiiu/clocktest/results.txt
 
@@ -167,7 +163,6 @@ what `/vol/storage_mlc01/sys/config` lists, then `wiiu_clock_start`'s offset and
 `time()`, `gettimeofday` and `clock_gettime(CLOCK_REALTIME)`. `env.txt` in its folder takes
 `WEBKIT_UTC_OFFSET_MIN`. It goes back to the menu 10 s after `done`.
 
-    make clockdst
     sd:/wiiu/apps/clockdst.wuhb
     sd:/wiiu/clockdst/results.txt
 
@@ -183,7 +178,6 @@ while the other thread is still deciding, the console's clock as it is, never th
 first. It logs the offset and its source, then `result: pass` or what failed, and goes back to the
 menu 10 s later.
 
-    make clockmalloc
     sd:/wiiu/apps/clockmalloc.wuhb
     sd:/wiiu/clockmalloc/results.txt
 
@@ -214,7 +208,6 @@ key=value pairs a script can pick out: what each option did (`ok`, or errno/code
 read back, the Mbit/s, the most `FIONREAD` saw, somemopt's bytes in use, and how many sockets
 opened. It goes back to the menu 5 s after "done". A download with nothing read for 15 s gets cut.
 
-    make sockettest
     sockettest/server.py 8080                  on the Mac, the console reaches it on its LAN address
     sd:/wiiu/apps/sockettest.wuhb
     sd:/wiiu/sockettest/config.txt             the run, one key=value to a line
@@ -248,11 +241,9 @@ failures, in the system log and `results.txt` as soon as it's done. A call in fl
 under `sd:/wiiu/fstest/work`, deleted at the end, or at the next start when the run didn't finish.
 It goes back to the menu 5 s after "done".
 
-    make fstest
     sd:/wiiu/apps/fstest.wuhb
     sd:/wiiu/fstest/results.txt
     fstest/results-table.py results.txt   the tables, results.txt or a system log
-    make fstest-table-test                results-table.py on fstest/test/sample-results.txt
 
 ## posixprobe
 
@@ -305,7 +296,5 @@ A pack is one zlib stream, but what's inside isn't one archive. The files lie en
 `OmaReader.h` carves them by magic: a SARC by `SARC` and its header, a BFRES by `FRES` with its size
 at +12. The BFRES names are at the end of the blob, in the same order.
 
-    make miifiles
     sd:/wiiu/apps/miifiles.wuhb
     sd:/wiiu/miifiles/results.txt
-    make miifiles-oma-test                OmaReader.h against a small archive, on the Mac

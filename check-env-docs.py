@@ -4,6 +4,8 @@
 # A switch counts as read when its name is a string literal in one of these forms, in a .c, .cpp,
 # .h, .mm or .patch file (only added lines of a patch):
 #   getenv("NAME")  environmentNumber("NAME")  switchOn("NAME")  flag("NAME", ...)  key == "NAME"
+#   on("NAME")  number("NAME", ...)  env("NAME")  read(getenv, "NAME", "NAME")
+#   { "NAME", &switches.field, ...
 # Names need an underscore and capitals only. It can't see a name built at run time, a name passed
 # through a variable, or a name that an env.txt parser compares some other way. Lines that start
 # with a comment marker are skipped, a comment after code on the same line is not. The per-thread
@@ -15,7 +17,8 @@
 #
 # The names env.txt may set, for the unknown-name warning in libwiiucompat's env reader, live in
 # deps/compat/envnames.h: every switch read, plus every `NAME=` a README shows, with the defaults
-# in env-defaults.txt ("NAME value", the value a switch has when unset). The check fails when the
+# in env-defaults.txt ("NAME value", the value a switch has when unset). A switch read in a form the
+# check can't see gets its name into the header from either of those. The check fails when the
 # header is out of date; --write-names rewrites it.
 #
 # In the library tree export-lib makes, PINS sits beside this script, so the root is this folder
@@ -33,7 +36,10 @@ import sys
 
 SOURCE_SUFFIXES = ('.c', '.cpp', '.h', '.mm', '.patch')
 NAME = r'"([A-Z][A-Z0-9]*_[A-Z0-9_]+)"'
-READ = re.compile(r'(?:\bgetenv|\benvironmentNumber|\bswitchOn|\bflag)\(\s*' + NAME + r'|\bkey == ' + NAME)
+READ = re.compile(r'\b(?:getenv|environmentNumber|switchOn|flag|on|number|env)\(\s*' + NAME +
+                  r'|\bkey == ' + NAME + r'|\{\s*' + NAME + r',\s*&switches\.')
+# A call that takes getenv itself. Every name after it on the line is a switch.
+TAKES_GETENV = re.compile(r'\(\s*getenv\s*,(.*)')
 SKIP_DIRS = {'.git', '.scratch'}
 # What fetch.sh and the build make at a library tree's root, when there's no git to ask.
 GENERATED_DIRS = {'src', 'build'}
@@ -74,10 +80,13 @@ def switches_read(root, files):
                 if not line.startswith('+'):
                     continue
                 line = line[1:]
-            if line.lstrip().startswith(('//', '*', '/*')):
+            if '"' not in line or line.lstrip().startswith(('//', '*', '/*')):
                 continue
-            for m in READ.finditer(line):
-                names.setdefault(m.group(1) or m.group(2), f'{rel}:{n}')
+            found = [name for m in READ.finditer(line) for name in m.groups() if name]
+            for m in TAKES_GETENV.finditer(line):
+                found += re.findall(NAME, m.group(1))
+            for name in found:
+                names.setdefault(name, f'{rel}:{n}')
     return names
 
 

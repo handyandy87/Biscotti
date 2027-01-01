@@ -1,10 +1,10 @@
 # engine
 
-The web engine Biscotti Web, TwitchU, LitefinU, Connect and RedditU build on, ported from webkitty, the MorphOS WebKit
-behind Wayfarer. webkitty already builds for 32-bit big-endian PowerPC with GCC as one process
-with static libraries, and MorphOS has no paged memory and no signals, so most of what Cafe OS
-needs is there. It's WTF, JavaScriptCore with the asm LLInt and the baseline and DFG JITs, on a JavaScriptCore this
-new, WebCore painting with Cairo on the CPU, and WebKitLegacy with a Wii U embedding in
+The web engine Biscotti Web, TwitchU, LitefinU, Spotify ConnectU and RedditU build on, ported from
+webkitty, the MorphOS WebKit behind Wayfarer. webkitty already builds for 32-bit big-endian PowerPC
+with GCC as one process with static libraries, and MorphOS has no paged memory and no signals, so
+most of what Cafe OS needs is there. It's WTF, JavaScriptCore with the asm LLInt and the baseline
+and DFG JITs, WebCore painting with Cairo on the CPU, and WebKitLegacy with a Wii U embedding in
 `port/Source/WebKitLegacy/wiiu`. Apps build on its namespace, `Biscotti`, in `Biscotti.h` and
 `BiscottiBrowsing.h`.
 

@@ -235,7 +235,7 @@ its own, the way the console runs it:
 The `-pun` scripts cover JavaScript's own element access. Where WebCore copies typed arrays to or
 from its own code (Web Audio, DOMMatrix, stored values), `make typedarray-boundary-test` checks the
 copies on the Mac against byte fixtures in the swapped order, and
-`biscottiweb/testpages/media/typedarray-boundary.html` runs each of those APIs on the console.
+`wiiu/BiscottiWeb/testpages/media/typedarray-boundary.html` runs each of those APIs on the console.
 
 ### Watchdog and the end of the run
 

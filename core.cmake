@@ -133,6 +133,7 @@ set(BISCOTTI_CORE_MEDIA_SOURCES
 set(BISCOTTI_CORE_MEDIA_HEADERS
     "${BISCOTTI_CORE_DIR}/media/BiscottiMedia.h"
     "${BISCOTTI_CORE_DIR}/media/LeaseVideo.h"
+    "${BISCOTTI_CORE_DIR}/media/BigEndian.h"
     "${BISCOTTI_CORE_DIR}/media/Demuxer.h"
     "${BISCOTTI_CORE_DIR}/media/FfmpegDemuxer.h"
     "${BISCOTTI_CORE_DIR}/media/Fmp4Demuxer.h"

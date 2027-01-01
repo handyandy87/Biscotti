@@ -39,6 +39,8 @@ struct AudioStream::Impl {
     unsigned channels { 0 };
     bool open { false };
     bool playing { false };
+    // The pull is running. A close from inside it leaves the pull for fill to clear.
+    bool filling { false };
     float volume { 1 };
     AudioRoute route { AudioRoute::Both };
 
@@ -47,14 +49,25 @@ struct AudioStream::Impl {
     // waits for the next update, so a pull as slow as playback can't hold the update here.
     void fill()
     {
-        if (!open || !pull)
+        if (!open || !pull || filling)
             return;
+        filling = true;
+        pullAll();
+        filling = false;
+        if (!open)
+            pull = nullptr;
+    }
+
+    void pullAll()
+    {
         size_t budget = output.space();
         while (budget) {
             size_t ask = AudioModel::pullAsk(std::min(budget, output.space()));
             if (!ask)
                 return;
             size_t given = AudioModel::pullTaken(ask, pull(scratch.data(), ask));
+            if (!open)
+                return;
             size_t taken = given ? output.write(scratch.data(), given) : 0;
             if (given < ask || taken < given)
                 return;
@@ -132,7 +145,8 @@ void AudioStream::close()
     m_impl->output.close();
     m_impl->open = false;
     m_impl->playing = false;
-    m_impl->pull = nullptr;
+    if (!m_impl->filling)
+        m_impl->pull = nullptr;
 }
 
 struct Audio::State {

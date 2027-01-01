@@ -59,7 +59,7 @@ needs is `BiscottiPlayer.h`, which `Biscotti.h` includes.
 `samples/coresample` runs `Biscotti::App` with no View. Its frame clears both screens to a color
 through `Screen`, A changes the color, and the log gets `coresample: start`, `coresample: color
 <n>`, `coresample: suspend`, `coresample: resume` and `coresample: exit`, beside `BiscottiApp`'s own
-`app:` lines. vodtest, playertest, audioprobe, wiimotetest and testclient build on the core the same way.
+`app:` lines. vodtest and posixprobe build on the core the same way.
 
 `samples/draw2d` is Biscotti2D's: shapes, a PNG, text and a box that follows touch on both screens,
 with a frame time line once a second. [Biscotti2D](draw2d.md) has its log lines.

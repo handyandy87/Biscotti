@@ -67,7 +67,7 @@ bool HlsSubtitles::wait(double seconds)
 bool HlsSubtitles::loadPlaylist()
 {
     for (int attempt = 0; attempt < kTries && !m_stop; ++attempt) {
-        Response response = m_fetcher->get(m_url, m_stop);
+        Response response = m_fetcher->getLimited(m_url, Hls::kPlaylistLimits, m_stop);
         if (m_stop)
             return false;
         failCutShort(response);
@@ -135,9 +135,9 @@ bool HlsSubtitles::readSegment(const Hls::Segment& segment, const Where& where, 
     Response response;
     for (int attempt = 0; attempt < kTries && !m_stop; ++attempt) {
         if (segment.range.length)
-            response = m_fetcher->getRange(segment.uri, segment.range.offset, segment.range.length, m_stop);
+            response = m_fetcher->getRangeLimited(segment.uri, segment.range.offset, segment.range.length, Hls::kSegmentLimits, m_stop);
         else
-            response = m_fetcher->get(segment.uri, m_stop);
+            response = m_fetcher->getLimited(segment.uri, Hls::kSegmentLimits, m_stop);
         failCutShort(response);
         if (response.ok() || m_stop)
             break;

@@ -140,7 +140,6 @@ void Limiter::process(float* left, float* right, size_t samples, uint32_t sample
             left[sample] *= m_gain;
             right[sample] *= m_gain;
             ++m_limited;
-            m_lowest = std::min(m_lowest, m_gain);
         }
     }
 }

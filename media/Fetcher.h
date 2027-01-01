@@ -99,6 +99,11 @@ struct Limits {
     long totalSeconds { 0 };
 };
 
+namespace Hls {
+constexpr Limits kPlaylistLimits { 16 * 1024 * 1024, 60 };
+constexpr Limits kSegmentLimits { 64 * 1024 * 1024, 300 };
+}
+
 class Fetcher {
 public:
     virtual ~Fetcher() = default;

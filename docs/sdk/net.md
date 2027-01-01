@@ -170,7 +170,7 @@ file goes in `sd:/wiiu/<app>/data/trust/`. The rules:
 - A file holds one or more PEM certificates, and every one has to parse. A file that doesn't, has
   none, or is over 1 MiB gets one `trust: skipped` line and is left out; the others still go in.
 - Files are read in name order, 32 at most.
-- The engine's own roots stay. The folder's roots go in beside them in `data/trust-roots.crt`.
+- The engine's own roots stay. The folder's roots go in beside them in the profile's `trust-roots.crt`.
 - No folder is the normal case and logs nothing but the step line.
 - `BISCOTTI_TRUST_DIR=0` in `env.txt` leaves the folder unread.
 
@@ -212,7 +212,7 @@ with localized titles when I measured it against the site:
 | anything else | | `en-US, en` |
 
 Biscotti Web is the other pattern, a browser that has no one site to match: `acceptLanguages` in
-`biscottiweb/Settings.cpp` sends language and region (`en-US, en`, `ja-JP, ja`) for US and JP
+`wiiu/BiscottiWeb/src/Settings.cpp` sends language and region (`en-US, en`, `ja-JP, ja`) for US and JP
 consoles and the plain language elsewhere, from the console's own settings.
 
 ## Log lines

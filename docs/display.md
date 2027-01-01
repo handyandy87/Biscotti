@@ -750,8 +750,8 @@ and the GamePad, which starts the remotes and draws the hands on both screens, a
 pointer, scroll and the GamePad buttons they stand for (`present/WiimotePage.h`). Moves go to the page
 once a loop, at the last place. A thing under the hand buzzes once it has been the answer on two checks at least 80 ms apart, and
 the hand has moved 4 view pixels or more from the last place the old target answered, so a hand
-shaking across an edge doesn't buzz; the count line says how many changes that held. `make
-wiimote-chain-test` runs synthetic KPAD samples through the logic and `WiimotePage.h` into a fake view:
+shaking across an edge doesn't buzz; the count line says how many changes that held.
+A separate test runs synthetic KPAD samples through the logic and `WiimotePage.h` into a fake view:
 still, long and ten presses, a drag, a hidden hand, HOME and a 12 s drop, two remotes.
 Remote input wakes the screensaver, and the press that wakes it goes no further. `add_wiimote` in
 `present/wiimote.cmake` links it. The log says `WiimoteInput: ...` at start, at each connect and drop,
@@ -783,9 +783,7 @@ from the thread table, `WIIMOTE_INPUT` (reads every 5 ms) and `WIIMOTE_INFO` (th
 `WPADGetInfo` calls for battery). While HOME has the foreground neither reads, and after it
 everything held goes up and the remotes are probed again. The GamePad's sensor bar is turned on at
 start and after HOME unless `WIIMOTE_SENSOR_BAR=0`. It needs VPAD initialized first, since the
-sensor bar call is VPAD's. `make wiimote-input-test` runs the reader against a fake KPAD on the Mac, and `make
-wiimote-syntax` compiles the console file and `wiimotetest` with devkitPPC's compiler, nothing
-linked.
+sensor bar call is VPAD's. `make wiimote-input-test` runs the reader against a fake KPAD on the Mac.
 
 ## Native assets
 
@@ -838,7 +836,7 @@ Checks:
 
 ### assetstest
 
-`make assetstest` builds a console app that loads every kind of asset, logs each kind's source,
+The separate assetstest app loads every kind of asset, logs each kind's source,
 count, bytes and ms, draws the biggest texture it got as one quad on both screens through
 `present/Screen`'s layer (a gray square without one), plays one UI sound and prints
 `assetstest: done` before going back to the menu. The log goes to OSReport and

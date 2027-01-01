@@ -54,7 +54,7 @@ apps = {
     "LitefinU": ["wiiu/LitefinU/src", "wiiu/LitefinU/overrides"],
     "Twitch": ["wiiu/TwitchU/src", "wiiu/TwitchU/web"],
     "Spotify ConnectU": ["wiiu/SpotifyConnectU/src", "wiiu/SpotifyConnectU/data/web"],
-    "Biscotti Web": ["biscottiweb"],
+    "Biscotti Web": ["wiiu/BiscottiWeb/src", "wiiu/BiscottiWeb/testpages"],
     "engine": ["webkit/present"],
 }
 for app, dirs in apps.items():

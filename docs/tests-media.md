@@ -116,11 +116,9 @@ HOME has been pressed and the app brought back, or `AUDIOPROBE_HOME_WAIT_S` runs
 the ring holds 1 s again. Lines made while the app is in the background are kept and written to the
 file and the screen when it's back. It goes back to the menu 5 s after "done".
 
-    make audioprobe
     sd:/wiiu/apps/audioprobe.wuhb
     sd:/wiiu/audioprobe/results.txt
     clips: audioprobe/make-clips.py --ffmpeg <ffmpeg with libvorbis> writes both
-    make audioprobe-test                  the ring, rebuffer rule and CTR counter on the Mac
 
 Linking it needs the `connect` FFmpeg set, so the deps have to be rebuilt once with this file's
 `deps/ffmpeg-sets.txt`.

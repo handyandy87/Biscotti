@@ -2,6 +2,7 @@
 
 #include "TsDemuxer.h"
 
+#include "BigEndian.h"
 #include "H264.h"
 #include "Mpeg2.h"
 
@@ -175,11 +176,6 @@ bool firstFrame(const uint8_t* data, AudioCodec& codec, SyncFrame& frame)
 size_t syncsafe(const uint8_t* data)
 {
     return (size_t(data[0] & 0x7f) << 21) | ((data[1] & 0x7f) << 14) | ((data[2] & 0x7f) << 7) | (data[3] & 0x7f);
-}
-
-size_t be32(const uint8_t* data)
-{
-    return (size_t(data[0]) << 24) | (data[1] << 16) | (data[2] << 8) | data[3];
 }
 
 // The 33-bit time in a whole ID3v2.3 or v2.4 tag's PRIV frame owned by

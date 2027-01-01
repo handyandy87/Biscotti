@@ -28,6 +28,8 @@ IdleManager* sharedManager;
 // The one the app made with IDLE on. ProcUI keeps its callbacks for the process, so they reach it
 // through here, and so does the engine thread.
 std::atomic<IdleScreen::State*> sharedState;
+// Held while setArtFetch uses sharedState on the engine thread, so the destructor can't free it there.
+std::mutex sharedStateLock;
 
 constexpr size_t kMostArtBytes = 2 * 1024 * 1024;
 constexpr long kArtTimeoutSeconds = 20;
@@ -382,8 +384,11 @@ IdleScreen::~IdleScreen()
     auto& state = *m_state;
     if (sharedManager == state.manager.get())
         sharedManager = nullptr;
-    if (sharedState == &state)
-        sharedState = nullptr;
+    {
+        std::lock_guard<std::mutex> locker(sharedStateLock);
+        if (sharedState == &state)
+            sharedState = nullptr;
+    }
     state.screen.setInputFilter(nullptr);
     state.screen.removeCover();
     state.quitting.store(true);
@@ -444,6 +449,7 @@ void IdleScreen::showClock(std::function<ClockText()> clock)
 
 void IdleScreen::setArtFetch(const std::string& caFile, const std::string& userAgent)
 {
+    std::lock_guard<std::mutex> sharedLocker(sharedStateLock);
     auto* state = sharedState.load();
     if (!state)
         return;

@@ -110,7 +110,7 @@ public:
 	String setAdFilterList(const String& path);
 	// The same on a thread of its own, since a list the size of EasyList takes seconds to parse. The
 	// filter in use stays until the new one is ready, then done gets what was done, on this thread. A
-	// later call of either wins over one still working.
+	// later call of either wins over one still working, and done isn't called once terminate starts.
 	void setAdFilterListInBackground(const String& path, Function<void(const String&)>&& done);
 	
 	void returnedFromConstrainedRunLoop();
@@ -156,6 +156,7 @@ protected:
     std::unique_ptr<AdFilter> m_adFilter;
     // Counts setAdFilterList calls, so a list that finishes after a newer call is dropped.
     uint32_t m_adFilterGeneration { 0 };
+    bool m_terminating { false };
 	
     String m_dataDirectory;
     uint64_t m_storageBudgetBytes { 64 * 1024 * 1024 };

@@ -1389,8 +1389,18 @@ void WebPage::clearAutofillElements()
 
 void WebPage::setAutofillElements(const WTF::String &login, const WTF::String &password)
 {
-	if (m_autofillElements)
-		m_autofillElements->autofill(login, password);
+	if (!m_autofillElements)
+		return;
+	// Held here: the page's input handler for the first field can clear m_autofillElements.
+	RefPtr usernameField = const_cast<WebCore::HTMLInputElement*>(m_autofillElements->username());
+	RefPtr passwordField = const_cast<WebCore::HTMLInputElement*>(m_autofillElements->password());
+	// The field before the password in tab order can be in another site's frame.
+	if (usernameField && passwordField && &usernameField->document() != &passwordField->document())
+		usernameField = nullptr;
+	if (usernameField)
+		usernameField->setValueForUser(login);
+	if (passwordField)
+		passwordField->setValueForUser(password);
 }
 
 WTF::String WebPage::autofillOrigin()
@@ -1401,6 +1411,26 @@ WTF::String WebPage::autofillOrigin()
 	if (!field)
 		return { };
 	return field->document().securityOrigin().toString();
+}
+
+bool WebPage::autofillFieldFocused()
+{
+	if (!m_autofillElements)
+	{
+		// Any frame's navigation clears them, and a field that kept focus isn't reported again.
+		auto* frame = m_page ? m_page->focusController().focusedOrMainFrame() : nullptr;
+		RefPtr document = frame ? frame->document() : nullptr;
+		RefPtr input = document ? dynamicDowncast<WebCore::HTMLInputElement>(document->focusedElement()) : nullptr;
+		if (!input)
+			return false;
+		auto elements = std::make_unique<WebCore::AutofillElements>();
+		if (!elements->computeAutofillElements(*input))
+			return false;
+		m_autofillElements = elements.release();
+	}
+	const WebCore::HTMLInputElement* username = m_autofillElements->username();
+	const WebCore::HTMLInputElement* password = m_autofillElements->password();
+	return (username && username->focused()) || (password && password->focused());
 }
 
 bool WebPage::getAutofillElements(WTF::String &outlogin, WTF::String &outPassword)

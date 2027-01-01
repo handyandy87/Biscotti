@@ -581,12 +581,14 @@ static void testFileCap(void)
 // statvfs stands in for the console's free space count, which took 12 s on the first ask after a boot.
 static volatile int spaceCalls;
 static unsigned spaceDelayUs;
+static volatile int spaceDone;
 
 int statvfs(const char* path, struct statvfs* buffer)
 {
     (void)path;
     ++spaceCalls;
     usleep(spaceDelayUs);
+    spaceDone = 1;
     memset(buffer, 0, sizeof(*buffer));
     buffer->f_frsize = 4096;
     buffer->f_bavail = 3 * 1024 * 256;
@@ -601,14 +603,15 @@ static uint64_t clockMs(void)
 }
 
 // The free space count stays out of the start: starting the log doesn't ask for it, the app's own file
-// calls and log lines go on while it runs, and the line lands in log.txt when it's done.
+// calls and log lines go on while it runs, and the line lands in log.txt when it's done. The delay and
+// the count take 4 s each and the limits are 3 s, so a slow machine passes and a wait for either fails.
 static void testSlowSpace(void)
 {
     pid_t child = fork();
     if (!child) {
         int ok = 1;
-        wiiu_diag_space_delay_ms = 400;
-        spaceDelayUs = 1500000;
+        wiiu_diag_space_delay_ms = 4000;
+        spaceDelayUs = 4000000;
         setenv("LOG_SD_SPACE", "1", 1);
         wiiu_writer_start();
         uint64_t begin = clockMs();
@@ -618,17 +621,20 @@ static void testSlowSpace(void)
         snprintf(made, sizeof(made), "%s/engine-data", directory);
         mkdir(made, 0777);
         wiiu_diag_line(WIIU_LOG_INFO, "engine up");
-        ok = ok && clockMs() - begin < 200 && !spaceCalls;
+        ok = ok && clockMs() - begin < 3000 && !spaceCalls;
         uint64_t waited = clockMs();
-        while (spaceCalls < 1 && clockMs() - waited < 5000)
+        while (spaceCalls < 1 && clockMs() - waited < 20000)
             usleep(5000);
-        ok = ok && spaceCalls == 1 && clockMs() - begin >= 400;
+        ok = ok && spaceCalls == 1 && clockMs() - begin >= 4000;
         // The count is running now, and the log line from this thread doesn't wait for it.
         uint64_t before = clockMs();
         wiiu_diag_line(WIIU_LOG_INFO, "while it counts");
         mkdir(made, 0777);
-        ok = ok && clockMs() - before < 200;
-        usleep(2500000);
+        ok = ok && clockMs() - before < 3000;
+        waited = clockMs();
+        while (!spaceDone && clockMs() - waited < 20000)
+            usleep(5000);
+        usleep(1000000);
         wiiu_diag_stop();
         char* text = readIn("log.txt");
         ok = ok && text && strstr(text, "] I sd: 3072 MiB free\n") && strstr(text, "while it counts");
@@ -637,7 +643,7 @@ static void testSlowSpace(void)
     int status = 0;
     waitpid(child, &status, 0);
     CHECK(WIFEXITED(status) && !WEXITSTATUS(status), "the free space count held up the start or never landed");
-    printf("space: a 1.5 s count starts after the delay, doesn't hold the start or the log, and lands in log.txt\n");
+    printf("space: a 4 s count starts after the delay, doesn't hold the start or the log, and lands in log.txt\n");
 }
 
 static void testWriterCap(void)

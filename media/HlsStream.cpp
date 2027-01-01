@@ -119,9 +119,9 @@ Limits limitsFor(HlsStream::Fetch what)
     switch (what) {
     case HlsStream::Fetch::Playlist:
     case HlsStream::Fetch::Init:
-        return { 16 * 1024 * 1024, 60 };
+        return Hls::kPlaylistLimits;
     case HlsStream::Fetch::Segment:
-        return { 64 * 1024 * 1024, 300 };
+        return Hls::kSegmentLimits;
     case HlsStream::Fetch::Key:
         return { 1024, 30 };
     }

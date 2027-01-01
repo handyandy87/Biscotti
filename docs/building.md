@@ -2,8 +2,8 @@
 
 ## Building
 
-devkitPPC, wut and devkitPro's ppc-zlib, plus cmake, ninja, meson, pkg-config, perl, python3 and
-ruby on the Mac, and ccache if you have it.
+devkitPPC, wut and devkitPro's ppc-zlib, plus cmake, ninja, meson, pkg-config, perl, python3,
+ruby and zstd on the Mac, and ccache if you have it.
 
     make fetch      # webkitty, ICU and the libraries into src/, port applied
     make native     # build/jsc-native/bin/jsc, CLoop on the Mac, for comparison
@@ -23,9 +23,9 @@ on" (`cloop` for the interpreter in a CLoop build, `not built` for a JIT a build
     make jsctest JSC_LLINT_ASM=1
 
 WebCore is most of the build. GCC takes up to a gigabyte for each of its unified sources, so
-the build runs one job per performance core and keeps only line tables for debug info, which is
-enough for addr2line. WebCore and WebKitLegacy are built with -Os, since all of an app's code
-has to fit the loader's 64 MiB code area. Everything is built with -mstrict-align: WTF,
+the build defaults to four jobs. `make deps JOBS=2` limits ICU and the other libraries to two
+jobs each. Debug info keeps only line tables for addr2line. WebCore and WebKitLegacy build with
+`-Os` to fit the loader's 64 MiB code area. Everything is built with -mstrict-align: WTF,
 JavaScriptCore, WebCore, WebKitLegacy, ICU and the libraries. Espresso can't load or store a float
 or double at an address that isn't a multiple of its size, Cafe OS stops the app when one tries,
 and GCC otherwise turns a memcpy of a float out of a byte buffer into exactly that. Starshot's
@@ -95,9 +95,9 @@ and does.
 The deps leave out what the engine never calls. `deps/openssl-cuts.txt` takes CMS, TS, CMP, SRP,
 DTLS, SRTP, DSA, DH, binary curves, ML-DSA, SLH-DSA, the legacy provider and the ciphers and hashes
 nothing offers out of OpenSSL, and `deps/sqlite-cuts.txt` takes UTF-16, JSON, tracing, the progress
-callback, shared cache and the deprecated calls out of SQLite. Together that's about 0.6 MiB of
-text. OCSP, CT, zlib certificate compression, 3DES, ChaCha20 and ML-KEM stay, since the shaped
-hello offers them. `make openssl-trim-test` builds OpenSSL for the Mac with and without the cuts
+callback, shared cache and the deprecated calls out of SQLite. The estimated saving is 0.6 MiB
+of text. OCSP, CT, zlib certificate compression, 3DES, ChaCha20 and ML-KEM stay.
+The TLS probe builds OpenSSL for the Mac with and without the cuts
 and checks the shaped hellos are the same and still finish a verified handshake (see
 tests-browser.md). `make sqlite-trim-test` runs every SQLite call the engine makes against the cut
 build, then the cookie jar and web storage tests on it.
@@ -177,12 +177,34 @@ everything once more, since every compile command changes. ccache keeps up to 5 
 a few builds of everything.
 
 `deps/build.sh` builds cairo, pixman, fontconfig, freetype, harfbuzz with its ICU part, libpng,
-libjpeg-turbo, libwebp, libxml2, sqlite, OpenSSL, libpsl, nghttp2, curl and FFmpeg with the decoders, demuxers and
-parsers of the full set in `deps/ffmpeg-sets.txt`, the h264_mp4toannexb and aac_adtstoasc bitstream filters and
+libjpeg-turbo, libwebp, libxml2, SQLite, OpenSSL, libpsl, Brotli, woff2, nghttp2, curl and FFmpeg with
+the decoders, demuxers and parsers of the full set in `deps/ffmpeg-sets.txt`, the h264_mp4toannexb and aac_adtstoasc bitstream filters and
 swresample, no protocols and no GPL parts, all static, with the flags devkitPro's own Wii U libraries use. `deps/build.sh curl` rebuilds just one. First it builds
 `libwiiucompat`, which fills in what wut leaves out for all of them and the engine: the 8-byte
 atomics GCC calls into libatomic for, the pthread key hooks, `posix_memalign`, the syscall behind
 `getentropy` that OpenSSL seeds from, and a few more.
+
+`scripts/lib-pins webkit` prints the URLs and hashes. The sizes below are download sizes.
+Measure code area on each linked app with `check-codearea.py`.
+
+| File | Bytes |
+| --- | ---: |
+| `curl-8.24.0.tar.xz` | 3,043,492 |
+| `openssl-3.5.10.tar.gz` | 53,337,293 |
+| `nghttp2-1.72.0.tar.xz` | 2,774,392 |
+| `ffmpeg-9.0.3.tar.xz` | 12,088,292 |
+| `sqlite-3.53.7.tar.gz` | 12,813,513 |
+| `brotli-1.2.1.tar.gz` | 646,598 |
+| `woff2-1.0.3.tar.gz` | 39,135 |
+| `libpng-1.6.59.tar.xz` | 1,074,540 |
+| `cacert-2026-12-03.pem` | 189,475 |
+
+The CA bundle holds 113 roots. CMake caches `CA_BUNDLE`. Clear that entry with `-UCA_BUNDLE`
+when reconfiguring an app that has a different bundle cached and should use the default.
+
+SQLite 3.53.7 comes from the tagged source on sqlite.org. The Mac generates `sqlite3.c` and
+its headers before the console compiler builds the library. `make sqlite-trim-test` uses the
+same source and cuts on the Mac.
 
 FFmpeg keeps every decoder, demuxer and parser its registration lists point at, so a codec an app
 never uses still costs it code area. `deps/ffmpeg-sets.txt` names the sets: `web` (AAC and MP3),
@@ -193,7 +215,7 @@ set, `build_ffmpeg` compiles FFmpeg's `allcodecs.o`, `parsers.o` and `allformats
 only that set in their lists, into `build/deps-wiiu/lib/ffmpeg-sets/<set>/`. An app that links
 those three objects ahead of the libraries registers only its set. One that doesn't registers
 the full set. The Mac's FFmpeg takes the full set from the same file, so `media-test` covers every
-codec an app could link. Connect and RedditU link `web`, since Connect decodes Vorbis itself and Reddit sends H.264 and AAC. Opus, FLAC and Vorbis in `tier2` (Biscotti Web's) and `full` cost about 170 KB of code area together, and the Matroska demuxer is 49 KB more, in `vod` and `full` for a media server's `.mkv` files. `check-notice-sets.py` checks that each app's NOTICE names the decoders and demuxers of the set its CMakeLists links. `check-ffmpeg-license.py` fails on `--enable-gpl`, `--enable-version3`, `--enable-nonfree` and any `--enable-lib*`, in `build_ffmpeg`'s configure call, in the flags `deps/ffmpeg-sets.sh` prints and, when `build_ffmpeg` runs, in the configured tree's `config.h` (a `CONFIG_GPL`, `CONFIG_VERSION3`, `CONFIG_NONFREE` or `CONFIG_LIB*` set to 1). Its test is `check-ffmpeg-license-test.py`; CI runs both.
+codec an app could link. Connect and RedditU link `web`, since Connect decodes Vorbis itself and Reddit sends H.264 and AAC. Opus, FLAC and Vorbis in `tier2` (Biscotti Web's) and `full` have a combined estimate of 170 KB of code area. Allow another 49 KB for Matroska in `vod` and `full` for a media server's `.mkv` files. `check-notice-sets.py` checks that each app's NOTICE names the decoders and demuxers of the set it links: `ffmpeg_set` in a test app's CMakeLists, or `FFMPEG_SET` in a web app's Makefile, `web` when that's missing. `check-ffmpeg-license.py` fails on `--enable-gpl`, `--enable-version3`, `--enable-nonfree` and any `--enable-lib*`, in `build_ffmpeg`'s configure call, in the flags `deps/ffmpeg-sets.sh` prints and, when `build_ffmpeg` runs, in the configured tree's `config.h` (a `CONFIG_GPL`, `CONFIG_VERSION3`, `CONFIG_NONFREE` or `CONFIG_LIB*` set to 1). Its test is `check-ffmpeg-license-test.py`; CI runs both.
 
 Cafe OS gives an app no entropy source, so libwiiucompat's `getentropy` times short runs of
 scattered memory writes against the time base and folds 64 of those timings into every byte, and
@@ -309,29 +331,6 @@ ahead of each ParkingLot bucket's lock, and patches Cairo's `freed_pool_t` to 64
 8-byte aligned whatever the class asks for. Changing the value recompiles the engine, since it's in
 `cmakeconfig.h`, and rebuilds Cairo. `make granule-alloc-test` checks the layouts and the allocation
 on the Mac, both ways.
-
-A checkout that built the engine while it was in `twitchtv/engine` keeps its `src/` and `build/`
-there after it takes a branch with `webkit/`, since git leaves ignored files where they are. From
-the checkout's top:
-
-    mv twitchtv/engine/src twitchtv/engine/build webkit/
-    rmdir twitchtv/engine
-    (cd webkit/build && rm -rf jsc-wiiu jsc-native webtest browsertest browsertest-test jsctest \
-        entropytest sockettest playertest vodtest screentest texmaptest atomictest media-test)
-    rm -rf twitchtv/build biscottiweb/build
-    old=$PWD/twitchtv/engine new=$PWD/webkit
-    grep -rlI "$old" webkit/build | xargs sed -i '' "s|$old|$new|g"
-    make -C webkit lay
-
-`rmdir` stops if anything untracked is left in `twitchtv/engine`, a `__pycache__` say. CMake won't
-run in a build folder that moved, and the apps' own build folders keep the old `ENGINE_DIR` in
-their cache, so those go. The libraries in `build/` stay, and the last line points
-their pkg-config, libtool and fontconfig files and ICU's host build at the new folder. That first
-lay lists every file in `deps/`, `icu/` and `fetch.sh` as changed, since the last lay's commit had
-them under `twitchtv/engine`. The move itself changed none of them. After that, make builds no
-library again, and the engine and each app compile in full, since every compile command names the
-new folder. With ccache on nearly all of it comes out of the cache, as paths are hashed relative
-to the checkout.
 
 ## ICU data
 

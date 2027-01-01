@@ -36,7 +36,6 @@ extern "C" {
 #include <coreinit/time.h>
 
 #include <algorithm>
-#include <cctype>
 #include <chrono>
 #include <cmath>
 #include <cstdarg>
@@ -106,24 +105,10 @@ constexpr double kCatchingUp = 1;
 constexpr size_t kOrderAhead = 4;
 // A file that's opening logs what's come in this often.
 constexpr double kOpenLogSeconds = 1;
-// Audio units in a row that give no sound before the clock starts, after which the load fails:
-// about 2 s of AAC.
-constexpr unsigned kSilentUnits = 100;
 
 double now()
 {
     return static_cast<double>(OSTicksToMicroseconds(OSGetSystemTime())) / 1e6;
-}
-
-bool isHlsUrl(const std::string& url)
-{
-    std::string path = url.substr(0, url.find_first_of("?#"));
-    const std::string extension = ".m3u8";
-    if (path.size() < extension.size())
-        return false;
-    return std::equal(extension.begin(), extension.end(), path.end() - extension.size(), [](char a, char b) {
-        return a == std::tolower(static_cast<unsigned char>(b));
-    });
 }
 
 double megabytes(int64_t bytes)
@@ -408,7 +393,7 @@ void FfmpegBackend::start(const std::string& url, double startTime, const Probe*
     m_reader.reset();
     m_primed->clear();
     clearPushed();
-    bool file = probe ? !probe->hls : !isHlsUrl(url);
+    bool file = probe ? !probe->hls : !Hls::isHlsUrl(url);
     if (probe && probe->hls) {
         if (!probe->master.empty())
             m_primed->prime(url, probe->master, true, probe->masterFrom);
@@ -2071,6 +2056,7 @@ void FfmpegBackend::decodeLoop()
 
         // The pictures held back to reorder come out once the last unit has gone in.
         if (m_ended && m_videoUnits.empty() && !m_videoDone) {
+            m_captions.flush();
             if (open && !spent) {
                 m_phase.set(DecodePhase::Flushing);
                 locker.unlock();

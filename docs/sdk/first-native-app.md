@@ -93,10 +93,16 @@ goes. [Lifecycle](lifecycle.md) has the order, [Input](input.md) the controller 
 
 ## Publishing
 
-`scripts/export wiiu/MyGame vX.Y.Z` stages it like a web app: the Makefile, README, LICENSE, NOTICE,
-`src/`, `data/`, `mk/nativeapp.mk` and `mk/nativeapp/`, the toolchain's Dockerfile and the license
+In my dev repo, `scripts/export wiiu/MyGame vX.Y.Z` stages it like a web app: the Makefile, README, LICENSE, NOTICE,
+`docs/`, `src/`, `data/`, `mk/nativeapp.mk` and `mk/nativeapp/`, the toolchain's Dockerfile and the license
 texts, and a `.gitmodules` with Biscotti in `biscotti/` at `BISCOTTI_TAG` from `BISCOTTI_URL`. The
 export's own build links the staged app against `webkit/` here, so run `make deps` first.
 
 The public repo's workflow checks `src/` on every push, and for a tag builds the libraries and the
 `.wuhb` and publishes the release.
+
+An app made with `./new-app` has no `scripts/export`. Put its folder in a git repo with `licenses/`,
+LICENSE and NOTICE in it, and add the Biscotti repo as a submodule in `biscotti/` with the Makefile's
+`BISCOTTI` pointing there, so the source says which Biscotti it's built from. A release needs the
+`.wuhb`, NOTICE, `licenses/` and a link to that source. [Licensing](licensing.md) has what each
+component asks for.

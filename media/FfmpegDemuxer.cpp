@@ -2,6 +2,8 @@
 
 #include "FfmpegDemuxer.h"
 
+#include "BigEndian.h"
+
 extern "C" {
 #include <libavcodec/packet.h>
 #include <libavformat/avformat.h>
@@ -29,16 +31,6 @@ uint32_t trackIdOf(const AVStream* stream)
 constexpr int kIoBufferSize = 32768;
 
 constexpr uint32_t kSampleRates[] = { 96000, 88200, 64000, 48000, 44100, 32000, 24000, 22050, 16000, 12000, 11025, 8000, 7350 };
-
-uint32_t be32(const uint8_t* at)
-{
-    return static_cast<uint32_t>(at[0]) << 24 | static_cast<uint32_t>(at[1]) << 16 | static_cast<uint32_t>(at[2]) << 8 | at[3];
-}
-
-uint16_t be16(const uint8_t* at)
-{
-    return static_cast<uint16_t>(at[0] << 8 | at[1]);
-}
 
 // Each NAL unit in Annex B bytes, as its type and its bytes after the start code.
 template<typename Visit>

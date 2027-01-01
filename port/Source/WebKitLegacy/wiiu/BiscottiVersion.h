@@ -16,14 +16,14 @@
 // Public.
 #define BISCOTTI_VERSION_MINOR 2
 // Public.
-#define BISCOTTI_VERSION_PATCH 0
+#define BISCOTTI_VERSION_PATCH 4
 
 // Public.
 // One number to compare against: 0.1.0 is 100, 1.2.3 is 10203.
 #define BISCOTTI_VERSION (BISCOTTI_VERSION_MAJOR * 10000 + BISCOTTI_VERSION_MINOR * 100 + BISCOTTI_VERSION_PATCH)
 
 // Public.
-#define BISCOTTI_VERSION_STRING "0.2.0"
+#define BISCOTTI_VERSION_STRING "0.2.4"
 
 // Public.
 // In front of a declaration on its way out, with what to use instead: BISCOTTI_DEPRECATED("use X").

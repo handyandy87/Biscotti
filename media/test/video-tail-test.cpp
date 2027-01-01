@@ -10,6 +10,7 @@
 #include <atomic>
 #include <chrono>
 #include <climits>
+#include <cmath>
 #include <cstdio>
 #include <cstdlib>
 #include <memory>
@@ -27,8 +28,8 @@ void check(bool ok, const char* what)
         ++failures;
 }
 
-// Plays url from 0 and returns the seconds from Playing to Ended, or -1, with the pictures shown.
-double playOut(Media::Backend& player, const std::string& url, unsigned& pictures)
+// Returns the seconds from Playing to Ended, or -1, with the pictures shown.
+double playOut(Media::Backend& player, unsigned& pictures)
 {
     std::atomic<bool> stop { false };
     std::atomic<unsigned> shown { 0 };
@@ -48,7 +49,6 @@ double playOut(Media::Backend& player, const std::string& url, unsigned& picture
             std::this_thread::sleep_for(std::chrono::milliseconds(16));
         }
     });
-    player.load(url, 0);
     player.play();
     auto begin = std::chrono::steady_clock::now();
     auto playingAt = begin;
@@ -70,6 +70,15 @@ double playOut(Media::Backend& player, const std::string& url, unsigned& picture
     screen.join();
     pictures = shown;
     return playing && state == Biscotti::Player::State::Ended ? took : -1;
+}
+
+void lastCaption(Media::Backend& player, bool afterSeek = false)
+{
+    auto cues = player.takeTextCues();
+    if (afterSeek)
+        check(cues.size() == 2 && std::isfinite(cues.front().end) && cues.front().id != cues.back().id, "the seek closes the first cue");
+    check(cues.size() == (afterSeek ? 2u : 1u) && cues.back().text == "HI" && cues.back().start > 3.8 && std::isinf(cues.back().end),
+        "the last picture opens one CC1 cue");
 }
 
 } // namespace
@@ -104,11 +113,21 @@ int main(int argc, char** argv)
             player = std::make_unique<Media::FfmpegBackend>(options);
         }
         unsigned pictures = 0;
-        double took = playOut(*player, url, pictures);
+        player->load(url, 0);
+        double took = playOut(*player, pictures);
         printf("  ended %.2f s after it started playing, %u pictures of 40\n", took, pictures);
         check(took >= 3.5, "the end waits for the video past the sound's end at 3 s");
         check(took < 6, "and comes once the video is out");
         check(pictures >= 36, "the pictures past the sound show");
+        lastCaption(*player);
+        if (!stream) {
+            player->seek(2);
+            check(playOut(*player, pictures) > 0, "a seek after the end plays to the end again");
+            lastCaption(*player, true);
+            player->load(std::string("file://") + folder + "/video-tail.mp4", 0);
+            check(playOut(*player, pictures) > 0, "the file plays to the end");
+            lastCaption(*player);
+        }
     }
     printf("%s\n", failures ? "FAILED" : "all passed");
     return failures ? 1 : 0;

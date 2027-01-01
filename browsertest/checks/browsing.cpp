@@ -1,7 +1,7 @@
 // BiscottiBrowsing.h's Tab: history, dialogs, <select> lists, hit tests, windows, refusals, zoom,
 // spatial navigation, logins, site data, visibility, languages and the script time limit, then
-// certificates, authentication, cookies, form resubmission, Accept-Language and the disk cache over
-// the network.
+// closing while a page loads, certificates, authentication, cookies, form resubmission,
+// Accept-Language and the disk cache over the network.
 
 #include "browsertest.h"
 #include "cacheentries.h"
@@ -592,6 +592,49 @@ void acceptLanguage()
     Biscotti::setLanguages({ "en-US" });
 }
 
+// A Tab that closes while its page loads says nothing to the app on the way out. An app that holds it
+// in a unique_ptr has no Tab to answer with by then. The page's request fails as it stops, and its
+// handler points a form at http, which the engine reports too.
+void closeWhileLoading()
+{
+    beginTest("close while loading");
+    Driver driver;
+    unsigned late = 0;
+    std::unique_ptr<Tab> tab;
+    TabClient client;
+    client.progress = [&](double) { late += !tab; };
+    Biscotti::ViewClient view = driver.client();
+    view.loadFinished = [&] { late += !tab; };
+    view.loadFailed = [&](const std::string&, const std::string&) { late += !tab; };
+    tab = std::make_unique<Tab>(viewWidth(), viewHeight(), std::move(view), std::move(client));
+    driver.attach(tab->view());
+    tab->view().loadHTML("<title>Closing</title><img src='https://httpbin.org/delay/9'><form></form>"
+        "<script>var x = new XMLHttpRequest; x.open('GET', 'https://httpbin.org/delay/9');"
+        "x.onerror = x.onabort = function () { document.forms[0].action = 'http://httpbin.org/post'; }; x.send();</script>", "https://httpbin.org/");
+    expect(waitFor([&] { return driver.title == "Closing"; }, 10), "the page is up and still loading");
+    idle(0.5);
+    driver.detach();
+    tab.reset();
+    idle(0.5);
+    expect(!late, "nothing calls the app once the Tab goes", std::to_string(late) + " calls");
+}
+
+// The last of the network checks, since httpbin.org gets no cookies from here on.
+void withheldCookies()
+{
+    beginTest("withheld cookies");
+    TestTab test;
+    test.driver.load("https://httpbin.org/cookies/set?biscottiweb=withheld", 30);
+    auto text = test.driver.text();
+    expect(text.find("withheld") != std::string::npos, "the site's cookie is sent", text.substr(0, 80));
+    Biscotti::mapHost("httpbin.org", "httpbin.org", false);
+    test.driver.load("https://httpbin.org/cookies", 30);
+    text = test.driver.text();
+    expect(text.find("withheld") == std::string::npos && text.find("cookies") != std::string::npos,
+        "and not once the host is mapped without cookies", text.substr(0, 80));
+    Biscotti::deleteCookies();
+}
+
 void localChecks()
 {
     history();
@@ -612,12 +655,14 @@ void localChecks()
 void networkChecks()
 {
     networkIcon();
+    closeWhileLoading();
     certificates();
     authentication();
     cookies();
     formResubmission();
     acceptLanguage();
     diskCache();
+    withheldCookies();
 }
 
 CheckSet local(100, localChecks);

@@ -1144,25 +1144,34 @@ void staleLists()
     record.fileDuration = 30;
     record.qualities = { variant(800000, 360), variant(1500000, 480) };
     record.tracks = { { TrackType::Audio, 4, "English", "en", true }, { TrackType::Audio, 9, "", "fr", false } };
+    record.textTracks = { { 0, TextTrack::Format::Text, true, "CC1", "" } };
+    record.cues.resize(1);
     ElementHub hub;
     ElementRouter player(fakeRouter(record), true, hub);
     double now = 0;
     player.takeScreen();
     player.load(kClip);
-    settle(player, now);
+    unsigned changes = settle(player, now);
+    check((changes & ElementPlayer::TextCuesReady) && player.textTracks() == record.textTracks, "the first load has a track and a cue");
     check(player.qualities().variants.size() == 2 && player.audioTracks().tracks.size() == 2, "the stream's lists show while it plays");
 
     player.cancel();
+    check(player.textTracks().empty() && player.takeTextCues().empty(), "cancel drops the text tracks and unread cues");
     check(player.qualities().variants.empty() && player.audioTracks().tracks.empty(), "a cancel leaves no lists");
     check(!player.hasHigherQuality() && !player.setQuality(0) && !player.setAudioTrack(1), "and nothing to pick");
 
+    record.cues.resize(1);
     player.load(kClip);
-    settle(player, now);
+    changes = settle(player, now);
+    check((changes & ElementPlayer::TextTracksChanged) && (changes & ElementPlayer::TextCuesReady), "the same track and a new cue are reported");
     check(player.qualities().variants.size() == 2 && player.audioTracks().tracks.size() == 2, "the next load reads them again");
     record.qualities.clear();
     record.tracks.clear();
     player.load("http://example.test/other.mp4");
+    check(player.textTracks().empty() && player.takeTextCues().empty(), "a new load drops the text tracks and unread cues before a poll");
     check(player.qualities().variants.empty() && player.audioTracks().tracks.empty() && !player.hasHigherQuality(), "a new load starts with none, before its first poll");
+    check((settle(player, now) & ElementPlayer::TextTracksChanged) && player.textTracks() == record.textTracks,
+        "a new source with the same list reports it again");
 
     FakeBackend::Record refusing;
     refusing.fileDuration = 30;

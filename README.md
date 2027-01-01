@@ -1,76 +1,93 @@
 # Biscotti
 
-The web engine and platform layer for Wii U apps. It's WebKit by way of webkitty, the MorphOS WebKit
-behind Wayfarer, ported to 32-bit big-endian PowerPC and Cafe OS: WTF, JavaScriptCore with the asm LLInt and the baseline and DFG JITs,
-WebCore painting with Cairo on the CPU, and WebKitLegacy with a Wii U embedding in
-`port/Source/WebKitLegacy/wiiu`. Apps build on its namespace, `Biscotti`, in `Biscotti.h` and
-`BiscottiBrowsing.h`.
-
-Around the engine are the layers an app needs to run on the console.
-
-| Folder | What it is |
-|---|---|
-| `port/` | The Wii U port of WebKit, laid over webkitty: the `Biscotti` embedding, the `window.wiiu` bridge and the platform code for WTF, JavaScriptCore, WebCore and WebKitLegacy. |
-| `present/` | The TV and the GamePad through GX2, the page compositor, controller input and the system keyboard. |
-| `media/` | H.264 and AAC playback through the console's decoder, for a page's video and audio and for apps that play streams themselves. |
-| `deps/` | The cross build of the libraries, and `deps/compat`, which fills in what wut leaves out. |
-| `espresso/` | The assembler wrapper and the checks every app's link runs. |
+Biscotti is a web engine and app platform for the Wii U. The engine is WebKit by way of webkitty,
+the MorphOS WebKit behind the Wayfarer browser. It's a port to the Wii U's PowerPC and Cafe OS, with
+the layers an app needs built around it. A web app is a page packed in a `.wuhb`. A native app links
+the same layers without WebKit.
 
 ## What it does
 
 - Loads and draws web pages on the TV, with the GamePad as the touch screen, the keyboard and a
   second screen.
-- Runs JavaScript, HTTP/2 and TLS with the Mozilla roots.
-- Plays video and audio from a page or from native code.
+- Runs JavaScript with a baseline JIT and a DFG JIT.
+- Loads pages over HTTP/2, and over TLS with Mozilla's root certificates.
+- Plays video and audio from a page or from native code, using the console's H.264 decoder.
+- Reads the GamePad, Wii Remotes and the Pro Controller.
 - Keeps cookies, web storage and a disk cache on the SD card.
-- Gives a page a versioned `window.wiiu` object for asking what the app offers and driving the
-  app's player.
+- Gives a page a versioned `window.wiiu` object, so it can ask what the app offers and control it.
 
-## Apps built on it
+Biscotti Web, TwitchU, LitefinU, Spotify ConnectU, and RedditU are all built on it.
 
-- Biscotti Web (`../biscottiweb`), a web browser for the GamePad and TV.
-- TwitchU (`../wiiu/TwitchU`), Twitch's own TV app with the console's decoder.
-- Test apps in this folder, each a Wii U app that exercises one part: `webtest`, `browsertest`,
-  `jsctest`, `playertest`, `vodtest`, `screentest`, `texmaptest`, `painttest`, `gx2test`,
-  `atomictest`, `entropytest`, `clocktest`, `sockettest`, `fstest`, `miifiles`, `tlstest` and more.
+## What you need
 
-## Building
+- devkitPPC, wut and devkitPro's ppc-zlib, with `DEVKITPRO` set.
+- cmake, ninja, meson, pkg-config, perl, python3, ruby, curl and git on the computer. ccache is
+  optional. On macOS, install zstd for CafeGLSL with `brew install zstd` or `sudo port install
+  zstd`.
+- A Wii U running Aroma. Cemu can't run the JavaScript engine, only native apps.
 
-devkitPPC, wut and devkitPro's ppc-zlib, plus cmake, ninja, meson, pkg-config, perl, python3 and
-ruby on the Mac, and ccache if you have it.
+## Start an app
 
-    make fetch      # webkitty, ICU and the libraries into src/, port applied
-    make deps       # the libraries, cross-built into build/deps-wiiu
-    make jsctest    # ICU and JavaScriptCore for the console, then build/jsctest/jsctest.wuhb
-    make webtest    # WebCore and WebKitLegacy too, then build/webtest/webtest.wuhb
+In a clone of the Biscotti repo:
 
-Nothing from webkitty, ICU or the libraries WebCore needs is committed. `fetch.sh` gets them at
-pinned versions and checksums. [docs/building.md](docs/building.md) has every make target, the
-build checks and the ICU data.
+```bash
+./new-app MyApp                 # makes ../MyApp, add --native for one with no WebKit
+make -C ../MyApp syntax         # a quick compile check, no engine needed
+make -C ../MyApp                # fetches and builds the engine, then MyApp.wuhb
+```
 
-To write a web app on the engine, `./new-app MyApp` copies `template/` to `../MyApp`, set up to
-build against this checkout. [docs/sdk/clean-checkout.md](docs/sdk/clean-checkout.md) has the steps.
+The first full build takes hours. Copy the `.wuhb` to `sd:/wiiu/apps/` and open it from the Wii U
+Menu. [From a clean checkout](docs/sdk/clean-checkout.md) walks through each step. To see
+what's in the new folder, read [Your first Biscotti app](docs/sdk/first-app.md) or
+[Your first native app](docs/sdk/first-native-app.md).
 
-## Installing and running
+## If something goes wrong
 
-Each app builds to a `.wuhb`. Copy it to `sd:/wiiu/apps/` and start it from the Aroma menu, or
-send it with wiiload. An app reads its settings from `sd:/wiiu/<app>/env.txt`, one `name=value`
-to a line. [docs/sdk/developing.md](docs/sdk/developing.md) covers the SD layout, the logs and
-running on the console, and [docs/sdk/env-switches.md](docs/sdk/env-switches.md) lists every
-switch.
+Each app writes a log to `sd:/wiiu/<app>/log.txt` and reads its switches from `env.txt` in the same
+folder. It keeps cookies in `data/`, so never share that folder.
+[Developing](docs/sdk/developing.md) covers logs, crashes and hangs.
 
-`WEBKIT_CACHE_SHIM=1` lets an owned secure page load `webshared/cache-shim.js`. Its `biscottiCaches`
-helper uses IndexedDB and leaves native `caches` off.
+## More
 
-## Documentation
+- [SDK overview](docs/sdk/overview.md): the layers and the reference pages.
+- [`window.wiiu`](docs/sdk/window-wiiu.md): what a page can ask the app for.
+- [env.txt switches](docs/sdk/env-switches.md)
+- [Building](docs/building.md): every make target, the link checks and the libraries.
+- [Versions and support](docs/sdk/versioning.md): what can change between releases.
+- [All the pages](docs/README.md)
 
-[docs/README.md](docs/README.md) is the index. It lists the pages by topic: building, the runtime,
-the media player, the screen, the web platform, the network stack, each test app and where the work
-stands. [docs/sdk/overview.md](docs/sdk/overview.md) starts the reference for building an app on
-Biscotti.
+## Credits
+
+| Project | By | What it's used for |
+|---|---|---|
+| [webkitty](https://github.com/jacadcaps/webkitty) | jacadcaps | The WebKit port the engine is built from |
+| [WebKit](https://github.com/WebKit/WebKit) | The WebKit project | The web engine under webkitty |
+| [moonlight-wiiu](https://github.com/GaryOderNichts/moonlight-wiiu) | GaryOderNichts | The H.264 video decoding code |
+| [Moonlight Embedded](https://github.com/moonlight-stream/moonlight-embedded) | Iwan Timmer and the Moonlight project | What moonlight-wiiu is a port of |
+| [FFmpeg](https://github.com/FFmpeg/FFmpeg) | The FFmpeg project | Reading media files and decoding sound |
+| [ABPFilterParser](https://github.com/brave-experiments/ad-block) | Brian R. Bondy | The ad filter |
+| [ICU](https://github.com/unicode-org/icu) | The Unicode Consortium | Text in every language |
+| [HarfBuzz](https://github.com/harfbuzz/harfbuzz) | Behdad Esfahbod and contributors | Text shaping |
+| [nghttp2](https://github.com/nghttp2/nghttp2) | Tatsuhiro Tsujikawa and contributors | HTTP/2 |
+| [curl](https://github.com/curl/curl) | Daniel Stenberg and contributors | Network requests |
+| [OpenSSL](https://github.com/openssl/openssl) | The OpenSSL Project | Secure connections |
+| [wut](https://github.com/devkitPro/wut) | devkitPro and the wut authors | The Wii U toolkit Biscotti and its apps are built with |
+| [CafeGLSL](https://github.com/Exzap/CafeGLSL) | Exzap | Compiling the shaders when Biscotti is built |
+| [Aroma](https://github.com/wiiu-env/Aroma) | wiiu-env | The homebrew environment the apps run in |
+
+[Licensing](docs/sdk/licensing.md) has the rest, with each license.
+
+## Built with AI assistance
+
+The code and docs here were done with AI help. That doesn't mean I did nothing and let it
+vibecode the whole thing unchecked. I directed, reviewed and tested everything in here. This
+wasn't thrown together without planning, thought or care.
+
+If you'd rather not run software built that way, that's fair. I'd sooner you knew before you
+install anything.
 
 ## License
 
 GPL-3.0 (`LICENSE`). The player links moonlight-wiiu's H.264 decoder, which is GPL-3.0, so an app
 built on Biscotti is GPL-3.0 too. `NOTICE` says which files keep their own headers, and
-[docs/sdk/licensing.md](docs/sdk/licensing.md) lists each component's license.
+[Licensing](docs/sdk/licensing.md) lists each component's license.

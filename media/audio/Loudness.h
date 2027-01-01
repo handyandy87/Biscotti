@@ -66,11 +66,9 @@ public:
     void reset() { m_gain = 1; }
     // Samples the limiter turned down, since the last reset of the count.
     uint64_t limited() const { return m_limited; }
-    float lowestGain() const { return m_lowest; }
 
 private:
     float m_gain { 1 };
-    float m_lowest { 1 };
     uint64_t m_limited { 0 };
 };
 

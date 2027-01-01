@@ -5,6 +5,7 @@
 
 #include "WebKit.h"
 #include "Bridge.h"
+#include "BindingValues.h"
 #include "AppBridge.h"
 #include "ChatBridge.h"
 #include "TrailerBridge.h"
@@ -30,35 +31,9 @@ namespace Biscotti {
 
 static constexpr JSPropertyAttributes fixedProperty = kJSPropertyAttributeReadOnly | kJSPropertyAttributeDontDelete;
 
-static JSValueRef toJSString(JSContextRef context, const std::string& string)
-{
-    JSStringRef jsString = JSStringCreateWithUTF8CString(string.c_str());
-    JSValueRef value = JSValueMakeString(context, jsString);
-    JSStringRelease(jsString);
-    return value;
-}
-
-static void setProperty(JSContextRef context, JSObjectRef object, const char* name, JSValueRef value, JSPropertyAttributes attributes)
-{
-    JSStringRef jsName = JSStringCreateWithUTF8CString(name);
-    JSObjectSetProperty(context, object, jsName, value, attributes, nullptr);
-    JSStringRelease(jsName);
-}
-
-static std::string jsString(JSContextRef context, JSValueRef value)
-{
-    JSStringRef jsString = JSValueToStringCopy(context, value, nullptr);
-    if (!jsString)
-        return { };
-    std::string string(JSStringGetMaximumUTF8CStringSize(jsString), '\0');
-    string.resize(JSStringGetUTF8CString(jsString, string.data(), string.size()) - 1);
-    JSStringRelease(jsString);
-    return string;
-}
-
 static std::string exceptionText(JSContextRef context, JSValueRef exception)
 {
-    auto text = jsString(context, exception);
+    auto text = toStdString(context, exception, nullptr);
     return text.empty() ? "an exception" : text;
 }
 
@@ -106,8 +81,8 @@ static JSValueRef callSoundPlay(JSContextRef context, JSObjectRef function, JSOb
     auto* slot = static_cast<Sounds**>(JSObjectGetPrivate(function));
     if (!slot || !*slot || !count)
         return JSValueMakeBoolean(context, false);
-    std::string name = jsString(context, arguments[0]);
-    std::string target = count > 1 ? jsString(context, arguments[1]) : std::string();
+    std::string name = toStdString(context, arguments[0], nullptr);
+    std::string target = count > 1 ? toStdString(context, arguments[1], nullptr) : std::string();
     if (target.empty())
         return JSValueMakeBoolean(context, (*slot)->play(name));
     int channel = -1;
@@ -137,7 +112,7 @@ static JSValueRef callInputRumble(JSContextRef context, JSObjectRef function, JS
     if (!intArgument(context, arguments[0], -1, INT_MAX, channel) || !intArgument(context, arguments[2], 0, INT_MAX, on)
         || !intArgument(context, arguments[3], 0, INT_MAX, off) || !intArgument(context, arguments[4], 0, INT_MAX, times))
         return JSValueMakeBoolean(context, false);
-    return JSValueMakeBoolean(context, (*slot)->rumble(channel, jsString(context, arguments[1]), on, off, times));
+    return JSValueMakeBoolean(context, (*slot)->rumble(channel, toStdString(context, arguments[1], nullptr), on, off, times));
 }
 
 static JSValueRef callSoundMute(JSContextRef context, JSObjectRef function, JSObjectRef, size_t count, const JSValueRef arguments[], JSValueRef*)
@@ -167,7 +142,7 @@ static JSValueRef callIdleSetCard(JSContextRef context, JSObjectRef function, JS
     auto* slot = static_cast<Idle**>(JSObjectGetPrivate(function));
     if (!slot || !*slot)
         return JSValueMakeUndefined(context);
-    auto argument = [&](size_t i) { return i < count ? jsString(context, arguments[i]) : std::string(); };
+    auto argument = [&](size_t i) { return i < count ? toStdString(context, arguments[i], nullptr) : std::string(); };
     (*slot)->setCard(argument(0), argument(1), argument(2), argument(3));
     return JSValueMakeUndefined(context);
 }
@@ -212,7 +187,7 @@ static JSValueRef callVideoMode(JSContextRef context, JSObjectRef function, JSOb
 {
     auto* holder = static_cast<VideoMode::Driver* const*>(JSObjectGetPrivate(function));
     auto* driver = holder ? *holder : nullptr;
-    std::string op = argumentCount ? jsString(context, arguments[0]) : std::string();
+    std::string op = argumentCount ? toStdString(context, arguments[0], nullptr) : std::string();
     if (op == "viewMode")
         return JSValueMakeNumber(context, driver ? driver->viewMode() : 0);
     if (op == "setViewMode") {
@@ -384,7 +359,7 @@ static JSValueRef callWakeSend(JSContextRef context, JSObjectRef function, JSObj
     double port = JSValueToNumber(context, arguments[1], nullptr);
     if (!(port >= 0 && port <= 65535))
         return toJSString(context, Wake::refusalName(Wake::Refusal::Port));
-    return toJSString(context, Wake::refusalName(wake->send(jsString(context, arguments[0]), static_cast<uint16_t>(port), jsString(context, arguments[2]))));
+    return toJSString(context, Wake::refusalName(wake->send(toStdString(context, arguments[0], nullptr), static_cast<uint16_t>(port), toStdString(context, arguments[2], nullptr))));
 }
 
 std::string installWake(JSGlobalContextRef context, std::unique_ptr<Wake::Service>* slot, BridgeCalls* calls)
@@ -451,14 +426,14 @@ static JSValueRef callCommunityPost(JSContextRef context, JSObjectRef function, 
     if (!community || count < 4 || !JSValueIsString(context, arguments[0]) || !JSValueIsString(context, arguments[1]) || !JSValueIsString(context, arguments[2]))
         return JSValueMakeNumber(context, 0);
     Community::Post post;
-    post.text = jsString(context, arguments[0]);
-    post.topic = jsString(context, arguments[1]);
-    post.searchKey = jsString(context, arguments[2]);
+    post.text = toStdString(context, arguments[0], nullptr);
+    post.topic = toStdString(context, arguments[1], nullptr);
+    post.searchKey = toStdString(context, arguments[2], nullptr);
     post.spoiler = JSValueToBoolean(context, arguments[3]);
     // The extras' text, from the script. One that doesn't parse goes on as a field refusal, which
     // the service answers like any other.
     if (count >= 5 && JSValueIsString(context, arguments[4]))
-        communityExtras(jsString(context, arguments[4]), post.extras);
+        communityExtras(toStdString(context, arguments[4], nullptr), post.extras);
     return communityRequest(context, community->post(post));
 }
 
@@ -468,7 +443,7 @@ static JSValueRef callCommunityOpen(JSContextRef context, JSObjectRef function, 
     if (!community || count < 1 || !JSValueIsString(context, arguments[0]))
         return JSValueMakeNumber(context, 0);
     Community::Extras extras;
-    communityExtras(jsString(context, arguments[0]), extras);
+    communityExtras(toStdString(context, arguments[0], nullptr), extras);
     return communityRequest(context, community->open(extras));
 }
 
@@ -611,7 +586,7 @@ static JSValueRef callCookiesClearHost(JSContextRef context, JSObjectRef, JSObje
 {
     if (!count)
         return JSValueMakeNumber(context, -1);
-    return JSValueMakeNumber(context, deleteHostData(jsString(context, arguments[0])).cookies);
+    return JSValueMakeNumber(context, deleteHostData(toStdString(context, arguments[0], nullptr)).cookies);
 }
 
 static JSValueRef callCookiesSignInAllowed(JSContextRef context, JSObjectRef, JSObjectRef, size_t, const JSValueRef[], JSValueRef*)
@@ -645,7 +620,7 @@ static JSValueRef callMediaSessionReport(JSContextRef context, JSObjectRef funct
 {
     auto* actions = static_cast<std::string*>(JSObjectGetPrivate(function));
     if (actions)
-        *actions = count ? jsString(context, arguments[0]) : std::string();
+        *actions = count ? toStdString(context, arguments[0], nullptr) : std::string();
     return JSValueMakeUndefined(context);
 }
 

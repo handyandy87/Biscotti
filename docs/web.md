@@ -378,8 +378,7 @@ dropped, and how the run ended.
 
 A native app can use `Biscotti::Discovery::Service` from `Discovery.h` directly: the same `start()`,
 `stop()` and `takeEvents()`, called from one thread. `make discovery-test` runs the service against
-a fake socket and a loopback responder on the Mac, and `make discoverytest` builds a console app
-that looks for Jellyfin servers for 15 s (`discoverytest/probe.py` is the same probe from a Mac).
+a fake socket and a loopback responder on the Mac.
 
 ### window.wiiu.connect
 

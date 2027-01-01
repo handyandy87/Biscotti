@@ -222,10 +222,24 @@ void HardwareH264::setSetupHook(std::function<void(bool)> hook)
     m_setupHook = std::move(hook);
 }
 
-void HardwareH264::setForegroundListener(std::function<void(bool)> listener)
+void HardwareH264::setForegroundListener(const void* owner, std::function<void(bool)> listener)
 {
     std::lock_guard<std::mutex> locker(m_listenerLock);
-    m_listener = std::move(listener);
+    for (auto at = m_listeners.begin(); at != m_listeners.end(); ++at) {
+        if (at->first == owner) {
+            m_listeners.erase(at);
+            break;
+        }
+    }
+    if (listener)
+        m_listeners.emplace_back(owner, std::move(listener));
+}
+
+void HardwareH264::tellListeners(bool foreground)
+{
+    std::lock_guard<std::mutex> locker(m_listenerLock);
+    for (auto& listener : m_listeners)
+        listener.second(foreground);
 }
 
 void HardwareH264::foregroundReleased()
@@ -235,11 +249,7 @@ void HardwareH264::foregroundReleased()
     m_flags.foreground.store(false);
     uint32_t started = DecodePhase::milliseconds();
     auto deadline = std::chrono::steady_clock::now() + std::chrono::milliseconds(m_releaseWait.load());
-    {
-        std::lock_guard<std::mutex> locker(m_listenerLock);
-        if (m_listener)
-            m_listener(false);
-    }
+    tellListeners(false);
     std::lock_guard<std::mutex> calls(m_callLock);
     Holder* holder;
     {
@@ -313,9 +323,7 @@ void HardwareH264::foregroundAcquired()
         if (holder)
             holder->setUpAgain();
     }
-    std::lock_guard<std::mutex> locker(m_listenerLock);
-    if (m_listener)
-        m_listener(true);
+    tellListeners(true);
 }
 
 HardwareH264::Lease::~Lease()

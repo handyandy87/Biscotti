@@ -49,8 +49,8 @@ the page's window object is made. The engine logs one line per page, `window.wii
 <origin>: <capabilities as JSON>`.
 
 Setting `WEBKIT_BRIDGE_CAPABILITIES=0` in the environment leaves out `version`, `capabilities` and
-`has`. Then `window.wiiu` has only `player`, and a page without the player gets no `window.wiiu`
-(`port/Source/WebKitLegacy/wiiu/Biscotti.cpp`). If the script throws, the page keeps `window.wiiu`
+`has`. Then `window.wiiu` has only `player` and `videoplayer`, for a page that gets them, and a page
+with neither gets no `window.wiiu` (`port/Source/WebKitLegacy/wiiu/Biscotti.cpp`). If the script throws, the page keeps `window.wiiu`
 and its player and the engine logs the error (`Bridge.cpp`).
 
 | name | value | on when |

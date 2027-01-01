@@ -6,6 +6,7 @@
 
 #include "WebKit.h"
 #include "ConnectBinding.h"
+#include "BindingValues.h"
 
 #include <JavaScriptCore/JSContextRef.h>
 #include <JavaScriptCore/JSObjectRef.h>
@@ -20,39 +21,12 @@ namespace Biscotti {
 static constexpr auto pollInterval = 100_ms;
 static constexpr JSPropertyAttributes fixedProperty = kJSPropertyAttributeReadOnly | kJSPropertyAttributeDontDelete;
 
-static JSValueRef toJSString(JSContextRef context, const std::string& string)
-{
-    JSStringRef jsString = JSStringCreateWithUTF8CString(string.c_str());
-    JSValueRef value = JSValueMakeString(context, jsString);
-    JSStringRelease(jsString);
-    return value;
-}
-
 static JSValueRef fromJSON(JSContextRef context, const std::string& json)
 {
     JSStringRef jsString = JSStringCreateWithUTF8CString(json.c_str());
     JSValueRef value = JSValueMakeFromJSONString(context, jsString);
     JSStringRelease(jsString);
     return value ? value : JSValueMakeNull(context);
-}
-
-static std::string toStdString(JSContextRef context, JSValueRef value, JSValueRef* exception)
-{
-    JSStringRef jsString = JSValueToStringCopy(context, value, exception);
-    if (!jsString)
-        return { };
-    std::string string(JSStringGetMaximumUTF8CStringSize(jsString), '\0');
-    string.resize(JSStringGetUTF8CString(jsString, string.data(), string.size()) - 1);
-    JSStringRelease(jsString);
-    return string;
-}
-
-static JSValueRef getProperty(JSContextRef context, JSObjectRef object, const char* name, JSValueRef* exception)
-{
-    JSStringRef jsName = JSStringCreateWithUTF8CString(name);
-    JSValueRef value = JSObjectGetProperty(context, object, jsName, exception);
-    JSStringRelease(jsName);
-    return value;
 }
 
 static ConnectBinding* bindingOf(JSObjectRef object)

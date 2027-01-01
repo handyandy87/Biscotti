@@ -4,6 +4,8 @@
 
 #include "Fmp4Demuxer.h"
 
+#include "BigEndian.h"
+
 #include <cstring>
 #include <iterator>
 #include <utility>
@@ -16,26 +18,6 @@ constexpr uint32_t fourcc(const char (&text)[5])
 {
     return static_cast<uint32_t>(static_cast<uint8_t>(text[0])) << 24 | static_cast<uint32_t>(static_cast<uint8_t>(text[1])) << 16
         | static_cast<uint32_t>(static_cast<uint8_t>(text[2])) << 8 | static_cast<uint32_t>(static_cast<uint8_t>(text[3]));
-}
-
-uint16_t be16(const uint8_t* at)
-{
-    return static_cast<uint16_t>(at[0] << 8 | at[1]);
-}
-
-uint32_t be24(const uint8_t* at)
-{
-    return static_cast<uint32_t>(at[0]) << 16 | static_cast<uint32_t>(at[1]) << 8 | at[2];
-}
-
-uint32_t be32(const uint8_t* at)
-{
-    return static_cast<uint32_t>(at[0]) << 24 | static_cast<uint32_t>(at[1]) << 16 | static_cast<uint32_t>(at[2]) << 8 | at[3];
-}
-
-uint64_t be64(const uint8_t* at)
-{
-    return static_cast<uint64_t>(be32(at)) << 32 | be32(at + 4);
 }
 
 // Calls visit(type, payload, payloadSize) for each box in [data, data + size), and stops at the

@@ -466,6 +466,10 @@ public:
     // nothing on the page has focus.
     bool focusedRect(Rect&);
 
+    // Whether a field of the login form loginFormFocused reported has focus, and the form's origin.
+    // The report comes once for a form, so this is for a field picked after it.
+    bool loginFieldFocused(std::string& origin);
+
     // Fills the login form whose field has focus.
     void fillLogin(const std::string& user, const std::string& password);
 

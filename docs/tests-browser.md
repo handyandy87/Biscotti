@@ -32,10 +32,8 @@ headers) and then has one line per request. `urls.txt` has the playable URLs fou
 each body, cut at 2 MiB, as `NN-step.ext`, and its headers as `NN-step.hdr` with `Set-Cookie`,
 `Authorization`, Reddit's session ids and anything token-looking taken out.
 
-    make redditprobe
     sd:/wiiu/apps/redditprobe.wuhb
     sd:/wiiu/redditprobe/results.txt
-    make redditprobe-test    the JSON, playlist, segment, header, cookie, RSS, morechildren and scrubber checks, on the Mac
 
 The Mac test runs `Analysis.cpp` over fixtures written from the formats, none of them captured:
 a listing with a video, a gallery, a text post and a crosspost, a comment tree with
@@ -46,8 +44,8 @@ bytes, and headers carrying cookies and tokens.
 ### redditprobe2
 
 Which request headers and cookies make Reddit's `.json` feeds answer, and what its `.rss` feeds and
-their rate limit look like. It is the same code built as its own app (`make redditprobe` builds
-both), runs by itself in about 4 minutes, takes no input, and writes under `sd:/wiiu/redditprobe2/` with the same
+their rate limit look like. The second app runs in about 4 minutes, takes no input and writes
+under `sd:/wiiu/redditprobe2/` with the same
 `env.txt`, `results.txt` and `raw/` layout. Each request starts at least 1.5 s after the one before
 ended, there are at most 60, and the first 429 ends the run.
 
@@ -78,8 +76,8 @@ scrubbed headers of every request.
 ### redditprobe3
 
 What RedditU's fetcher meets after its seed visit, step by step, and what the video and image hosts answer to
-different headers. Same code as the other two, its own app (`make redditprobe` builds all three), about a
-minute, no input. It writes under `sd:/wiiu/redditprobe3/` with the same `env.txt`, `results.txt` and `raw/`
+different headers. The third app takes about a minute and needs no input. It writes under
+`sd:/wiiu/redditprobe3/` with the same `env.txt`, `results.txt` and `raw/`
 layout. Each request starts at least 1.5 s after the one before ended, there are at most 80, and the first 429
 ends the run.
 
@@ -144,10 +142,10 @@ the switch off the hello is the engine's own. The 3DES suites and compress_certi
 need OpenSSL built with `enable-weak-ssl-ciphers` and `zlib`, which deps/build.sh does.
 
 `tlstest/` checks the hello on the Mac, no console needed. `hello.c` sets up a context the way curl
-8.22 does, applies the same header with `--safari` and connects. `listen.py` takes the connection on
+8.24 does, applies the same header with `--safari` and connects. `listen.py` takes the connection on
 127.0.0.1 and keeps the raw hello. `ja4.py` prints its ciphers and extensions, compares each field
 with Safari's and works out the JA4, and `ja4.py --raw <JA4_r>` gives the JA4 of a raw string.
-`run.sh` does all of it: the engine's hello and the shaped one, each to a short and a 251-character
+`run.sh` does all of it: the engine's hello and the shaped one, each to a short and a 243-character
 server name, then the shaped one with h2 in ALPN. It needs a native build of the same OpenSSL with
 the same two options:
 
@@ -157,7 +155,8 @@ the same two options:
 
 | hello | JA4 |
 |---|---|
-| engine's own, `WEBKIT_TLS_HELLO=off` | t13d1712h1_5b57614c22b0_29b0efe7d30e |
+| `WEBKIT_TLS_HELLO=off`, default cuts | t13d1712h1_5b57614c22b0_29b0efe7d30e |
+| `WEBKIT_TLS_HELLO=off`, `DEPS_TRIM=0` | t13d1712h1_5b57614c22b0_882d495ac381 |
 | shaped, short name, padded | t13d2014h1_a09f3c656075_e42f34c56612 |
 | shaped, long name | t13d2013h1_a09f3c656075_7f0f34a4126d |
 | shaped, h2 offered, the default | t13d2014h2_a09f3c656075_e42f34c56612 |
@@ -169,9 +168,9 @@ OpenSSL's own extension order, ec_point_formats offering 0, 1 and 2 where Safari
 supported_versions with TLS 1.3 and 1.2 only, since the engine's floor stays at 1.2 where Safari
 also offers 1.1 and 1.0. OpenSSL has no public call for the first three.
 
-`tlstest/trim-check.sh` (`make openssl-trim-test`) builds that OpenSSL twice, as deps/build.sh
+The TLS probe builds that OpenSSL twice, as deps/build.sh
 configures it and again with `deps/openssl-cuts.txt`, runs `run.sh` on both and fails unless the
 shaped hellos read the same and all three match Safari's JA4. Then the cut build's shaped hello
 has to finish a verified TLS 1.2 and 1.3 handshake with an RSA and an ECDSA `openssl s_server` on
 127.0.0.1. The cuts change the engine's own hello only: the ffdhe groups and the DSA and ML-DSA
-signature algorithms go, which is the JA4 in the table.
+signature algorithms go. The first two rows show the difference.

@@ -174,7 +174,7 @@ http/1.1 alone. The system log says which of the two switches are on when curl s
 The player's own fetcher in
 `media/CurlFetcher.cpp` always asks for HTTP/1.1, and so do WebSockets.
 
-curl gets HTTP/2 from nghttp2 1.70.0, which `deps/build.sh` builds static and library only, ahead
+curl gets HTTP/2 from nghttp2 1.72.0, which `deps/build.sh` builds static and library only, ahead
 of curl. Two patches make a connection open the way Safari 26.6.1's does:
 
 - `deps/curl/http2.patch`: SETTINGS with ENABLE_PUSH 0, MAX_CONCURRENT_STREAMS 100,
@@ -182,7 +182,7 @@ of curl. Two patches make a connection open the way Safari 26.6.1's does:
   WINDOW_UPDATE of 10420225 for a 10 MiB window. Every stream gets 2 MiB from the start, so no
   stream WINDOW_UPDATE follows a request, and a request's priority is weight 256 on stream 0, not
   exclusive, unless something sets one.
-- `deps/nghttp2/priority.patch`: nghttp2 1.70 drops the priority a request is submitted with. This
+- `deps/nghttp2/priority.patch`: nghttp2 1.72 drops the priority a request is submitted with. This
   puts one that isn't the default into the request's HEADERS. nghttp2 sends no PRIORITY frames.
 
 curl already sends the pseudo-headers in Safari's order: :method, :scheme, :authority, :path. The
@@ -192,15 +192,16 @@ other headers and their order are whatever WebCore sets.
 and HTTP/2, and `--report` prints the fingerprints from a tls.peet.ws /api/all answer.
 `tlstest/h2local.sh` runs it against nghttpd on localhost: a GET, a POST with a body, and eight
 transfers at once that have to share one connection. It takes the tlstest OpenSSL, plus nghttp2
-built with its patch and `--enable-app` for nghttpd (which wants libev), and curl 8.22.0 built with
+built with its patch and `--enable-app` for nghttpd (which wants libev), and curl 8.24.0 built with
 its patch against both:
 
-    patch -d nghttp2-1.70.0 -p1 < deps/nghttp2/priority.patch
-    ./configure --prefix=<dir> --disable-shared --enable-app    # in nghttp2-1.70.0
+    patch -F 0 -d nghttp2-1.72.0 -p1 < deps/nghttp2/priority.patch
+    ./configure --prefix=<dir> --disable-shared --enable-app    # in nghttp2-1.72.0
     make install
-    patch -d curl-8.22.0 -p1 < deps/curl/http2.patch
-    ./configure --prefix=<dir> --disable-shared --with-openssl=<dir> --with-nghttp2=<dir> \
-        --without-libpsl --without-brotli --without-zstd --without-libidn2    # in curl-8.22.0
+    patch -F 0 -d curl-8.24.0 -p1 < deps/curl/http2.patch
+    CPPFLAGS=-I<dir>/include LDFLAGS=-L<dir>/lib ./configure --prefix=<dir> --disable-shared \
+        --with-openssl=<dir> --with-nghttp2=<dir> \
+        --without-libpsl --without-brotli --without-zstd --without-libidn2    # in curl-8.24.0
     make -C lib install && make -C include install
     cc -Iport/Source/WebCore/platform/wiiu -I<dir>/include -o fetch tlstest/fetch.c \
         <dir>/lib/libcurl.a <dir>/lib/libnghttp2.a <dir>/lib/libssl.a <dir>/lib/libcrypto.a -lz \
@@ -239,8 +240,8 @@ It costs memory and it has limits:
   knows the protocol. Every load to a host shares one HTTP/2 connection, so there the scheduler's 8
   is what limits transfers, not curl's connection limits. HTTP/2 only ever opens fewer sockets than
   HTTP/1.1, so the 20-connection cap and the socket setup stay as they are.
-- `WEBKIT_HTTP2=0` goes back to HTTP/1.1. A checkout that already has `build/deps-wiiu`
-  needs `deps/build.sh nghttp2 curl` once, since make only runs it when a library is missing.
+- `WEBKIT_HTTP2=0` selects HTTP/1.1. After `make fetch`, `make deps` checks the pins and patches
+  through `deps/inputs.sh` and rebuilds the libraries if they changed.
 
 None of it has run on the console yet.
 
@@ -284,6 +285,8 @@ upgrade below it, and an upgraded request goes over HTTP/1.1 on TLS. There's no 
 `hsts.txt` from the data folder when the first request starts, and saves it through the SD card
 writer when a host is added or an expiry moves by a day, so a request costs no file write and nothing
 touches the card on the engine thread. The file holds the newest 512 hosts.
+Deleting site data empties it. curl keeps its own list until the app closes, but those hosts stay out of the file
+unless they send the header again.
 
 **Mixed content.** WebCore upgrades an http image, audio or video on an https page the way Safari
 does, with the page's `UpgradeMixedContentEnabled` setting, which the port now sets itself from
@@ -293,7 +296,7 @@ are logged:
 
     tls: upgraded mixed image #1 to https for example.test
 
-`make tls-edges-test` runs the first two against local servers: it mints a root, an intermediate and
+The TLS probe runs the first two against local servers: it mints a root, an intermediate and
 leaves with openssl, serves a leaf alone over TLS, serves the intermediate over http, and runs
 `tlsedges/client.cpp`, which sets up libcurl the way CurlContext does. It covers what loads (DER,
 PEM, PKCS#7, one redirect, a cache hit) and what has to fail: a chain to a root outside the bundle,

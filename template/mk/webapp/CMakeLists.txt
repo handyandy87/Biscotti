@@ -162,7 +162,7 @@ ffmpeg_set(${APP_NAME} ${FFMPEG_SET})
 # The app's /vol/content: the page in data/web under the app's folder, the content's env.txt, the
 # NOTICE, ICU's data and the images WebCore asks for by name in resources/, and Mozilla's roots, as
 # the engine's fetch.sh gets them from curl, for HTTPS.
-set(CA_BUNDLE "${ENGINE_DIR}/src/cacert-2026-09-25.pem" CACHE FILEPATH "PEM root certificates, shipped as ca-bundle.crt")
+set(CA_BUNDLE "${ENGINE_DIR}/src/cacert-2026-12-03.pem" CACHE FILEPATH "PEM root certificates, shipped as ca-bundle.crt")
 set(CONTENT_DIR "${CMAKE_CURRENT_BINARY_DIR}/content")
 # Everything in it comes from this configure, so it starts empty, and the wuhb never packs a file an
 # earlier configure put there.
@@ -206,7 +206,8 @@ endif()
 wut_create_rpx(${APP_NAME})
 include("${ENGINE_DIR}/slim-rpx.cmake")
 slim_rpx(${APP_NAME})
-# The Menu icon (128x128) and the boot screens (1280x720 for the TV, 854x480 for the GamePad).
+# The Menu icon (128x128) and the boot screens (1280x720 for the TV, 854x480 for the GamePad). An
+# app that sets APP_NO_SPLASH in content.cmake has no boot screens and draws its own first frame.
 foreach(picture ICON:icon TVSPLASH:boot-tv DRCSPLASH:boot-drc)
     string(REPLACE ":" ";" picture "${picture}")
     list(GET picture 0 picture_kind)
@@ -215,8 +216,12 @@ foreach(picture ICON:icon TVSPLASH:boot-tv DRCSPLASH:boot-drc)
         set(APP_${picture_kind} "${APP_DIR}/data/${picture_file}.png")
     endif()
 endforeach()
-# The same boot screens in /vol/content, which the app draws as its first frame.
-configure_file("${APP_TVSPLASH}" "${CONTENT_DIR}/boot-tv.png" COPYONLY)
-configure_file("${APP_DRCSPLASH}" "${CONTENT_DIR}/boot-drc.png" COPYONLY)
+set(SPLASH "")
+if(NOT APP_NO_SPLASH)
+    # The same boot screens in /vol/content, which the app draws as its first frame.
+    configure_file("${APP_TVSPLASH}" "${CONTENT_DIR}/boot-tv.png" COPYONLY)
+    configure_file("${APP_DRCSPLASH}" "${CONTENT_DIR}/boot-drc.png" COPYONLY)
+    set(SPLASH TVSPLASH "${APP_TVSPLASH}" DRCSPLASH "${APP_DRCSPLASH}")
+endif()
 wut_create_wuhb(${APP_NAME} CONTENT "${CONTENT_DIR}" NAME "${APP_TITLE}" SHORTNAME "${APP_TITLE}" AUTHOR "${APP_AUTHOR}"
-    ICON "${APP_ICON}" TVSPLASH "${APP_TVSPLASH}" DRCSPLASH "${APP_DRCSPLASH}")
+    ICON "${APP_ICON}" ${SPLASH})

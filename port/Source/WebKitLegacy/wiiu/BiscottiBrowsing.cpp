@@ -11,6 +11,7 @@
 #include "PopupMenu.h"
 #include "Pressable.h"
 #include "StorageTracker.h"
+#include "WebApplicationCache.h"
 #include "WebDatabaseProvider.h"
 #include "WebPage.h"
 #include "WebProcess.h"
@@ -22,6 +23,7 @@
 #include <JavaScriptCore/Watchdog.h>
 #include <WebCore/AuthenticationChallenge.h>
 #include <WebCore/AuthenticationClient.h>
+#include <WebCore/ApplicationCacheStorage.h>
 #include <WebCore/CaptionUserPreferences.h>
 #include <WebCore/CertificateInfo.h>
 #include <WebCore/CertificateSummary.h>
@@ -43,6 +45,7 @@
 #include <WebCore/FrameLoader.h>
 #include <WebCore/FrameSelection.h>
 #include <WebCore/FrameTree.h>
+#include <WebCore/HstsStoreWiiU.h>
 #include <WebCore/HTMLMediaElement.h>
 #include <WebCore/HTMLFormControlElement.h>
 #include <WebCore/HTMLFrameOwnerElement.h>
@@ -799,10 +802,10 @@ Tab::~Tab()
     m_impl->releaseSession();
     if (m_impl->popup)
         std::exchange(m_impl->popup, nullptr)->choose(-1);
-    // The app is done with this Tab, so stopping the load and leaving fullscreen don't call it back.
+    // The app is done with this Tab, so stopping the load and leaving fullscreen don't call it back,
+    // through the TabClient or the ViewClient.
     m_impl->client = TabClient();
-    m_impl->page->_fEnterFullscreen = nullptr;
-    m_impl->page->_fExitFullscreen = nullptr;
+    m_impl->page->clearDelegateCallbacks();
     m_impl->page->stop();
     clientsByPage().erase(m_impl->page);
     delete m_impl;
@@ -1191,6 +1194,14 @@ bool Tab::focusedRect(Rect& rect)
     return true;
 }
 
+bool Tab::loginFieldFocused(std::string& origin)
+{
+    if (!m_impl->page->autofillFieldFocused())
+        return false;
+    origin = toStdString(m_impl->page->autofillOrigin());
+    return true;
+}
+
 void Tab::fillLogin(const std::string& user, const std::string& password)
 {
     m_impl->page->setAutofillElements(toString(user), toString(password));
@@ -1525,6 +1536,8 @@ void deleteStoredData()
     WebKit::StorageTracker::tracker().deleteAllOrigins();
     MemoryCache::singleton().evictResources();
     CurlCacheManager::singleton().removeAllEntries();
+    WebApplicationCache::storage().deleteAllEntries();
+    HstsStore::forgetHosts();
     // The server clears its whole folder, earlier sessions' databases too, but deleteAllDatabases
     // only reaches a server a page has made, so this makes it first if none has.
     auto& databases = WebDatabaseProvider::singleton();

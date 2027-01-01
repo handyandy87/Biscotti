@@ -77,6 +77,18 @@ struct Rig {
         return all;
     }
 
+    // The line, now or within timeoutMs. For lines the service's thread writes on its own time.
+    bool logGets(const std::string& text, unsigned timeoutMs = 3000)
+    {
+        auto deadline = std::chrono::steady_clock::now() + std::chrono::milliseconds(timeoutMs);
+        while (!logHas(text)) {
+            if (std::chrono::steady_clock::now() >= deadline)
+                return false;
+            std::this_thread::sleep_for(std::chrono::milliseconds(2));
+        }
+        return true;
+    }
+
     bool logHas(const std::string& text)
     {
         std::lock_guard<std::mutex> hold(logLock);
@@ -371,7 +383,7 @@ static void returns()
         noteForeground(false);
         noteForeground(true);
         check(rig.wait(1, 200).empty() && rig.fake->collects() == 0, "back with no answer in the arguments waits and reads nothing");
-        check(rig.logHas("no answer from the post screen, still waiting"), "and says so");
+        check(rig.logGets("no answer from the post screen, still waiting"), "and says so");
         rig.fake->comeBack();
         check(rig.wait(1, 150).empty() && rig.fake->collects() == 0, "an acquire that found nothing isn't looked at again");
         noteForeground(false);
@@ -408,7 +420,7 @@ static void processWide()
     third->service = nullptr;
     auto took = std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - began).count();
     check(took < 1000, "the service goes without waiting for the post screen", std::to_string(took) + " ms");
-    check(third->logHas("stopped waiting for the post screen"), "and says the answer is dropped");
+    check(third->logGets("stopped waiting for the post screen"), "and says the answer is dropped");
     second.now += 60000;
     check(one(second, sample()).result == "posted", "and the process takes the next post");
 }
@@ -2400,7 +2412,7 @@ static void prepareAhead()
         rig.fake->releasePrepare();
         auto results = rig.wait(1);
         check(results.size() == 1 && results[0].result == "posted" && rig.fake->prepares() == 1, "and goes once it's ready, with one setup");
-        check(rig.logHas("setup ahead of the first post ready"), "the log says the setup was ready");
+        check(rig.logGets("setup ahead of the first post ready"), "the log says the setup was ready");
         rig.service->prepare();
         std::this_thread::sleep_for(std::chrono::milliseconds(30));
         check(rig.fake->prepares() == 1, "a ready setup isn't run again");
@@ -2431,7 +2443,7 @@ static void prepareAhead()
         auto start = std::chrono::steady_clock::now();
         check(drainWorkers(3000), "the exit's drain finds the thread ended");
         auto ms = std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - start).count();
-        check(ms < 500 && rig.logHas("setup ahead of the first post not ready"), "the setup stopped at the exit", std::to_string(ms) + " ms");
+        check(ms < 500 && rig.logGets("setup ahead of the first post not ready"), "the setup stopped at the exit", std::to_string(ms) + " ms");
         noteExiting(false);
     }
     {

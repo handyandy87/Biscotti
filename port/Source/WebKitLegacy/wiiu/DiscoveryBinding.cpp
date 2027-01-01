@@ -6,6 +6,7 @@
 
 #include "WebKit.h"
 #include "DiscoveryBinding.h"
+#include "BindingValues.h"
 
 #include <JavaScriptCore/JSContextRef.h>
 #include <JavaScriptCore/JSObjectRef.h>
@@ -21,40 +22,6 @@ namespace Biscotti {
 
 static constexpr auto pollInterval = 100_ms;
 static constexpr JSPropertyAttributes fixedProperty = kJSPropertyAttributeReadOnly | kJSPropertyAttributeDontDelete;
-
-static JSValueRef toJSString(JSContextRef context, const std::string& string)
-{
-    JSStringRef jsString = JSStringCreateWithUTF8CString(string.c_str());
-    JSValueRef value = JSValueMakeString(context, jsString);
-    JSStringRelease(jsString);
-    return value;
-}
-
-static void setProperty(JSContextRef context, JSObjectRef object, const char* name, JSValueRef value)
-{
-    JSStringRef jsName = JSStringCreateWithUTF8CString(name);
-    JSObjectSetProperty(context, object, jsName, value, kJSPropertyAttributeNone, nullptr);
-    JSStringRelease(jsName);
-}
-
-static JSValueRef getProperty(JSContextRef context, JSObjectRef object, const char* name, JSValueRef* exception)
-{
-    JSStringRef jsName = JSStringCreateWithUTF8CString(name);
-    JSValueRef value = JSObjectGetProperty(context, object, jsName, exception);
-    JSStringRelease(jsName);
-    return value;
-}
-
-static std::string toStdString(JSContextRef context, JSValueRef value, JSValueRef* exception)
-{
-    JSStringRef jsString = JSValueToStringCopy(context, value, exception);
-    if (!jsString)
-        return { };
-    std::string string(JSStringGetMaximumUTF8CStringSize(jsString), '\0');
-    string.resize(JSStringGetUTF8CString(jsString, string.data(), string.size()) - 1);
-    JSStringRelease(jsString);
-    return string;
-}
 
 // A member of start()'s options as a number, fallback when it's missing or not one.
 static double numberOption(JSContextRef context, JSObjectRef options, const char* name, double fallback, JSValueRef* exception)

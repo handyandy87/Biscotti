@@ -2,6 +2,8 @@
 
 #include "ClipReport.h"
 
+#include "BigEndian.h"
+
 #include <algorithm>
 #include <cstdio>
 #include <cstdlib>
@@ -10,11 +12,6 @@
 namespace Media::ClipReport {
 
 namespace {
-
-uint32_t be32(const uint8_t* at)
-{
-    return (uint32_t(at[0]) << 24) | (uint32_t(at[1]) << 16) | (uint32_t(at[2]) << 8) | at[3];
-}
 
 void appendNal(std::vector<uint8_t>& out, const uint8_t* unit, size_t length)
 {

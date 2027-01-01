@@ -90,6 +90,15 @@ Response stalled()
 // Answers from a table. A held URL doesn't answer until it's let go or the caller stops.
 class FakeFetcher final : public Fetcher {
 public:
+    Response getLimited(const std::string& url, const Limits& limits, const std::atomic<bool>& stop) override
+    {
+        if (limits.maxBody == Hls::kPlaylistLimits.maxBody && limits.totalSeconds == Hls::kPlaylistLimits.totalSeconds)
+            ++limited;
+        return get(url, stop);
+    }
+
+    std::atomic<unsigned> limited { 0 };
+
     Response get(const std::string& url, const std::atomic<bool>& stop) override
     {
         std::unique_lock<std::mutex> locker(m_lock);
@@ -211,6 +220,7 @@ void live()
     check(rig.called("live load " + kBase + "live.m3u8 0 probed"), "the backend loads the URL with the probe");
     check(!rig.called("vod made"), "no VOD backend made");
     check(rig.fetcher->asked().size() == 2, "master and media playlist fetched once each");
+    check(rig.fetcher->limited == 2, "both probes use the playlist size and time limits");
     auto& probe = rig.record.probe;
     check(probe.hls && probe.live && probe.master == kMaster && probe.media == kLive, "the probe carries both playlists");
     check(probe.variant == 0 && probe.mediaUrl == kBase + "720p60/index.m3u8" && probe.variants.size() == 2,

@@ -22,6 +22,8 @@
 #include <memory>
 #include <mutex>
 #include <string>
+#include <utility>
+#include <vector>
 
 namespace Media {
 
@@ -127,9 +129,9 @@ public:
 
     // Something else that follows the foreground on these same callbacks, such as the Router's
     // audio, so nothing registers with ProcUI twice. It hears a release before the holder and an
-    // acquire after it, on ProcUI's thread, and must not take or give back a lease. Null for none.
-    // Once this returns, the one before it isn't called again.
-    void setForegroundListener(std::function<void(bool foreground)>);
+    // acquire after it, on ProcUI's thread, and must not take or give back a lease. Each owner has
+    // one, and null takes that owner's off. Once this returns, the one before it isn't called again.
+    void setForegroundListener(const void* owner, std::function<void(bool foreground)>);
 
     HardwareH264(const HardwareH264&) = delete;
     HardwareH264& operator=(const HardwareH264&) = delete;
@@ -151,9 +153,11 @@ private:
     // Held while a holder hears a release or acquire and while the lease goes back, so a holder
     // is never called once its lease is gone. Taken before m_lock, never after.
     std::mutex m_callLock;
-    // Held while the listener is called and while it changes.
+    void tellListeners(bool foreground);
+
+    // Held while the listeners are called and while they change.
     std::mutex m_listenerLock;
-    std::function<void(bool)> m_listener;
+    std::vector<std::pair<const void*, std::function<void(bool)>>> m_listeners;
     mutable std::mutex m_lock;
     std::condition_variable m_changed;
     Holder* m_holder = nullptr;

@@ -3,12 +3,12 @@
 Written by `check-stability.py --write` from the marks in the headers, and checked in CI, so
 edit the headers, not this page.
 
-This is Biscotti 0.2.0: `BISCOTTI_VERSION_MAJOR`, `_MINOR` and `_PATCH` in
+This is Biscotti 0.2.4: `BISCOTTI_VERSION_MAJOR`, `_MINOR` and `_PATCH` in
 `BiscottiVersion.h`, which `Biscotti.h` brings in, with `Biscotti::version()` and
 `Biscotti::versionString()` for the engine the app linked. `window.wiiu` is at 1.27.0,
 numbered on its own in `BridgeVersion.h`, since pages check that one. The engine logs both at
 the start of `initialize()` as
-`biscotti: 0.2.0, window.wiiu 1.27.0`.
+`biscotti: 0.2.4, window.wiiu 1.27.0`.
 
 ## What the marks mean
 
@@ -278,14 +278,10 @@ that isn't listed here or above is internal.
 | `present/GamePadInput.h` | Provisional | biscottiweb, litefinu, redditu, spotifyconnectu, twitchu |
 | `present/GamePadPage.h` | Provisional | litefinu, redditu, spotifyconnectu, twitchu |
 | `present/Heartbeat.h` | Internal | biscottiweb, litefinu, redditu, spotifyconnectu, twitchu |
-| `media/Hls.h` | Internal | biscottiweb |
 | `present/HomebrewCommunity.h` | Provisional | litefinu, redditu, spotifyconnectu, twitchu |
-| `present/Idle.h` | Provisional | biscottiweb, spotifyconnectu |
-| `present/IdleFrames.h` | Internal | biscottiweb |
+| `present/Idle.h` | Provisional | spotifyconnectu |
 | `present/IdlePage.h` | Provisional | litefinu, redditu, spotifyconnectu, twitchu |
 | `present/IdleScreen.h` | Provisional | biscottiweb, litefinu, redditu, spotifyconnectu, twitchu |
-| `present/LayerPattern.h` | Internal | biscottiweb |
-| `port/Source/WebKitLegacy/wiiu/LoadWatch.h` | Internal | biscottiweb |
 | `present/LoopPacing.h` | Provisional | litefinu, redditu, spotifyconnectu, twitchu |
 | `present/MediaControls.h` | Internal | biscottiweb |
 | `present/MediaToolbar.h` | Internal | biscottiweb |

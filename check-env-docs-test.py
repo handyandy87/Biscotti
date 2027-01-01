@@ -123,4 +123,21 @@ with tempfile.TemporaryDirectory() as tree:
     code, out = run(tree)
     expect('documenting flag reads clears them', code == 0)
 
+with tempfile.TemporaryDirectory() as tree:
+    write(tree, 'app.cpp', 'auto ui = readUiPageOptions(getenv, "APP_SCALE", "APP_LAYOUT");\n'
+                           '    { "APP_TABLE", &switches.table, "what it does" },\n'
+                           '    { "APP_THREAD", "a thread\'s row", 0 },\n'
+                           'if (!on("APP_HISTORY"))\n    number("APP_MIB", config.mib);\n'
+                           'auto layout = context.env("APP_CONTEXT");\n'
+                           '// readUiPageOptions(getenv, "APP_COMMENTED", "APP_COMMENTED_TOO")\n')
+    write(tree, 'README.md', 'nothing\n')
+    code, out = run(tree)
+    expect('names passed next to getenv are reads', code == 1 and 'APP_SCALE:' in out and 'APP_LAYOUT:' in out)
+    expect('a switch table row is a read, another table row is not', 'APP_TABLE:' in out and 'APP_THREAD' not in out)
+    expect('on(), number() and env() are reads', all(n in out for n in ('APP_HISTORY:', 'APP_MIB:', 'APP_CONTEXT:')))
+    expect('a commented call reads nothing', 'APP_COMMENTED' not in out)
+    with open(os.path.join(tree, 'names.h')) as f:
+        header = f.read()
+    expect('they are all in the header', all('"%s"' % n in header for n in ('APP_SCALE', 'APP_LAYOUT', 'APP_TABLE', 'APP_HISTORY', 'APP_MIB', 'APP_CONTEXT')))
+
 sys.exit(1 if failures else 0)

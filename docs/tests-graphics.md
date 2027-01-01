@@ -90,8 +90,6 @@ showed an older page than the frame before, which none may, go to
 
 Y brings up the keyboard.
 
-    make screentest
-
 In Cemu 2.6 it runs at vsync, with the composer as fast as it may getting a new page up every frame
 and at a page every 40 ms 25 a second, and nothing unsupported but the TV scale and enable calls,
 which Cemu doesn't need. Its read-back only sees black there, since Cemu keeps what the GPU draws
@@ -153,8 +151,6 @@ Results go to `sd:/wiiu/texmaptest/results.txt` and the system log, each scene t
 `shots/<name>.png` next to it, and then all of them show on the TV and the GamePad, each under its
 name and how its checks went.
 
-    make texmaptest
-
 The 138 checks before recorded paint pass in Cemu 2.6 but two, and recorded paint's 7 pass there
 too. The pages' 28 can't run there, since Cemu can't run JavaScriptCore. The two are rects far
 apart's rects painted again: Cemu goes on
@@ -185,14 +181,13 @@ run of its workload. After the painting it times calloc, memcpy and `DCFlushRang
 on each core alone and on all three at once, and malloc and free pairs alone and between tiles on
 1 and 3 painting threads. 5 s after "done" it goes back to the menu.
 
-    make painttest
     sd:/wiiu/apps/painttest.wuhb
     sd:/wiiu/painttest/results.txt    what it logs, which the system log gets too
 
 Each "paint" line gives Mpx/s, the speedup over one thread, the best pass, the worst tile and how
 many tiles each core took. The result lines at the end have the 3-core speedup of every workload,
 whether fill and image reach 1.6x, and how many runs had every checksum match. A run whose
-checksums came out different says DIFFER. `make painttest-tsan` builds the same main.cpp for the
+checksums came out different says DIFFER. The ThreadSanitizer check builds the same main.cpp for the
 Mac against the Cairo and FreeType that pkg-config finds, with no pinning, and runs it under
 ThreadSanitizer. It checks the harness and Cairo's locking, not Espresso.
 
@@ -214,7 +209,6 @@ small quads a frame with the CPU's draw step timed, GX2SetContextState 0 to 10 t
 cache flushes and 1 MiB copies. Last it copies RGBA8 into BC surfaces and back, which hasn't been
 tried on hardware.
 
-    make gx2test
     sd:/wiiu/apps/gx2test.wuhb
     sd:/wiiu/gx2test/results.txt    what it logs, which the system log gets too
     sd:/wiiu/gx2test/skip.txt       optional, name prefixes to skip, one a line

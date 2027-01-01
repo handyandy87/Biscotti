@@ -7,6 +7,7 @@
 
 #include "WebKit.h"
 #include "PlayerBinding.h"
+#include "BindingValues.h"
 
 #include <JavaScriptCore/APICast.h>
 #include <JavaScriptCore/JSContextRef.h>
@@ -72,32 +73,6 @@ static std::string lowercase(std::string string)
 {
     for (auto& c : string)
         c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
-    return string;
-}
-
-static JSValueRef toJSString(JSContextRef context, const std::string& string)
-{
-    JSStringRef jsString = JSStringCreateWithUTF8CString(string.c_str());
-    JSValueRef value = JSValueMakeString(context, jsString);
-    JSStringRelease(jsString);
-    return value;
-}
-
-static void setProperty(JSContextRef context, JSObjectRef object, const char* name, JSValueRef value, JSPropertyAttributes attributes = kJSPropertyAttributeNone)
-{
-    JSStringRef jsName = JSStringCreateWithUTF8CString(name);
-    JSObjectSetProperty(context, object, jsName, value, attributes, nullptr);
-    JSStringRelease(jsName);
-}
-
-static std::string toStdString(JSContextRef context, JSValueRef value, JSValueRef* exception)
-{
-    JSStringRef jsString = JSValueToStringCopy(context, value, exception);
-    if (!jsString)
-        return { };
-    std::string string(JSStringGetMaximumUTF8CStringSize(jsString), '\0');
-    string.resize(JSStringGetUTF8CString(jsString, string.data(), string.size()) - 1);
-    JSStringRelease(jsString);
     return string;
 }
 

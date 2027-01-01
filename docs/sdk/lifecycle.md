@@ -142,6 +142,5 @@ are some twenty locals with an order of their own.
 
 `make biscottiapp-test` runs the loop on the Mac against a stand-in ProcUI. `make
 biscottiapp-syntax` checks the header through devkitPPC with wut's headers, and webtest's `main.cpp`
-too when `DEPS_PREFIX` names the built dependencies. `make apps-syntax` runs each app's own
-`syntax.sh` (Biscotti Web, TwitchU, Reddit, Connect) the same way, and LitefinU's `make syntax` from
-the web app build.
+too when `DEPS_PREFIX` names the built dependencies. Run `make syntax` in each app's folder to
+check its sources.

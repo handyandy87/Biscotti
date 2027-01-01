@@ -21,6 +21,9 @@ third the reference for building an app on Biscotti.
 
 ## Test apps
 
+The SDK includes webtest, browsertest, jsctest, vodtest and posixprobe. The other probes
+described here are separate from the SDK.
+
 | Page | Apps | Read it for |
 |---|---|---|
 | [tests-webtest.md](tests-webtest.md) | webtest | Running a page on the whole engine; its SD files and keys. |
@@ -29,14 +32,13 @@ third the reference for building an app on Biscotti.
 | [tests-jsctest.md](tests-jsctest.md) | jsctest | JavaScriptCore on the console, its modes and caches. |
 | [tests-media.md](tests-media.md) | playertest, vodtest, audioprobe | The player's pieces, the VOD backend and the audio path of a streaming music app. |
 | [tests-graphics.md](tests-graphics.md) | screentest, texmaptest, painttest, gx2test | GX2 drawing, textures and paint costs. |
-| [../testclient/README.md](../testclient/README.md) | testclient | One native app that runs the tests that need no hands by itself, asks for the ones that need you, and leaves one results file. |
 | [tests-core.md](tests-core.md) | atomictest, entropytest, entropytest-v2, clocktest, clockdst, clockmalloc, sockettest, fstest, posixprobe, miifiles | Atomics across cores, randomness, the clock, malloc, sockets, files, one line per POSIX row. |
 
 ## SDK reference
 
 | Page | What it covers |
 |---|---|
-| [sdk/overview.md](sdk/overview.md) | The layers, what an app gets, and the planned split into a core and a web layer. |
+| [sdk/overview.md](sdk/overview.md) | The layers, what an app gets, and the split into a native tier and a web tier. |
 | [sdk/capabilities.md](sdk/capabilities.md) | Each capability, its status and the file that has it. |
 | [sdk/stability.md](sdk/stability.md) | `BISCOTTI_VERSION`, and which declarations and headers are public, provisional or internal. Written by `check-stability.py`. |
 | [sdk/window-wiiu.md](sdk/window-wiiu.md) | The `window.wiiu` bridge: version, capability query, every member. |
@@ -58,7 +60,7 @@ third the reference for building an app on Biscotti.
 | [sdk/first-app.md](sdk/first-app.md) | Your first Biscotti app: the webapp template, what's in it, its switches, log lines and export. |
 | [sdk/first-native-app.md](sdk/first-native-app.md) | Your first native app: the nativeapp template on the Biscotti core, what's in it, its switches, log lines and export. |
 | [sdk/clean-checkout.md](sdk/clean-checkout.md) | From a clone of the Biscotti repo to a web app: `new-app`, the build, what I ran and what's open. |
-| [sdk/releasing.md](sdk/releasing.md) | How a Biscotti release goes out: the checklist, a release candidate, and a proposal for one way to pin Biscotti. |
+| [sdk/releasing.md](sdk/releasing.md) | How a Biscotti release goes out: the checklist, what the 0.2.0 candidate's dry run covered, and a proposal for one way to pin Biscotti. |
 | [sdk/storage.md](sdk/storage.md) | The app's paths and free space API, and every file an app writes on the SD card and who owns it. |
 | [sdk/api.md](sdk/api.md) | The native headers an app includes, what each gives, its mark and its page. |
 | [sdk/versioning.md](sdk/versioning.md) | Biscotti's and `window.wiiu`'s version numbers, what each mark promises, the ABI statement and the support statement. |
@@ -68,8 +70,8 @@ third the reference for building an app on Biscotti.
 
 ## Maintaining the docs
 
-`scripts/docs-links` checks that every relative link and anchor in `webkit/README.md` and this
-folder resolves. CI runs it. `check-env-docs.py` fails when the code reads a switch that no README
+`scripts/docs-links` checks that every relative link and anchor resolves in `webkit/README.md`, this
+folder and the apps' pages. CI runs it. `check-env-docs.py` fails when the code reads a switch that no README
 or page here mentions. `check-thread-local.py` fails when a `thread_local`, `__thread` or
 `_Thread_local` sits outside a Mac-only guard, since the console's link refuses TLS relocations.
 A page for a new test app or topic gets a row in the table above.

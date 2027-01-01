@@ -1,7 +1,7 @@
 # From a clean checkout
 
 How to get from a clone of the Biscotti repo to a web app on a Wii U, with nothing else around: no
-other repo, no notes folder, no console files. Status: provisional, like everything in 0.1.
+other repo, no notes folder, no console files. Status: provisional, like everything in 0.x.
 
 The Biscotti repo holds the engine, its build, the docs and `template/`, the web app template laid
 out the way a published app's repo is. `new-app` copies the template to a folder beside the
@@ -12,6 +12,7 @@ checkout and points it at the engine.
 - devkitPPC, wut and devkitPro's ppc-zlib, with `DEVKITPRO` set (usually `/opt/devkitpro`).
 - cmake, ninja, meson, pkg-config, perl, python3, ruby, curl and git on the Mac. `node` if you want
   `make page-check`. [Developing](developing.md) has the full list.
+- On macOS, install zstd for CafeGLSL with `brew install zstd` or `sudo port install zstd`.
 - Disk for the engine's sources and build (the fetch alone is 690 MB), and a long first build.
 
 ## Steps

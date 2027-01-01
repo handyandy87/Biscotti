@@ -5,6 +5,7 @@
  */
 #include "WebKit.h"
 #include "GamePadBinding.h"
+#include "BindingValues.h"
 #include "GamePadScript.h"
 #include <JavaScriptCore/JSContextRef.h>
 #include <JavaScriptCore/JSObjectRef.h>
@@ -17,25 +18,6 @@ namespace Biscotti {
 
 // A stick has to move this far on an axis for the page to hear of it again.
 static constexpr float stickStep = 1.0f / 64;
-
-static JSValueRef toJSString(JSContextRef context, const char* string)
-{
-    JSStringRef jsString = JSStringCreateWithUTF8CString(string ? string : "");
-    JSValueRef value = JSValueMakeString(context, jsString);
-    JSStringRelease(jsString);
-    return value;
-}
-
-static std::string toStdString(JSContextRef context, JSValueRef value, JSValueRef* exception)
-{
-    JSStringRef jsString = JSValueToStringCopy(context, value, exception);
-    if (!jsString)
-        return { };
-    std::string string(JSStringGetMaximumUTF8CStringSize(jsString), '\0');
-    string.resize(JSStringGetUTF8CString(jsString, string.data(), string.size()) - 1);
-    JSStringRelease(jsString);
-    return string;
-}
 
 static std::string exceptionText(JSContextRef context, JSValueRef exception)
 {

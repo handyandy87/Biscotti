@@ -5,9 +5,13 @@
 #include <algorithm>
 #include <cctype>
 #include <cerrno>
+#include <cmath>
 #include <cstdio>
 #include <cstdlib>
+#include <cstring>
 #include <map>
+#include <strings.h>
+#include <utility>
 
 namespace Media::Hls {
 
@@ -34,6 +38,16 @@ std::vector<std::string> lines(const std::string& text)
 bool startsWith(const std::string& text, const char* prefix)
 {
     return !text.compare(0, std::char_traits<char>::length(prefix), prefix);
+}
+
+bool readDuration(const char* text, double& seconds)
+{
+    char* end;
+    double value = strtod(text, &end);
+    if (end == text || !std::isfinite(value) || value < 0)
+        return false;
+    seconds = value;
+    return true;
 }
 
 // NAME=value,NAME="value, with commas" into a map, quotes taken off. Anything that doesn't start
@@ -99,10 +113,20 @@ static bool hasScheme(const std::string& text)
     return true;
 }
 
+// Whether text starts with prefix, which is in lower case, in any case.
+static bool hasPrefix(const std::string& text, const char* prefix)
+{
+    return !strncasecmp(text.c_str(), prefix, strlen(prefix));
+}
+
 std::string resolve(const std::string& base, const std::string& reference)
 {
-    if (hasScheme(reference))
-        return reference;
+    if (hasScheme(reference)) {
+        // These fetches don't go through WebCore's own checks, and curl reads file:// URLs, so only a
+        // playlist off the card can name another file there.
+        bool allowed = hasPrefix(reference, "http://") || hasPrefix(reference, "https://") || hasPrefix(base, "file://");
+        return allowed ? reference : std::string();
+    }
     size_t scheme = base.find("://");
     if (scheme == std::string::npos)
         return reference;
@@ -395,6 +419,12 @@ bool parseMedia(const std::string& text, const std::string& url, MediaPlaylist& 
     // playlist when it reads like an ad's ("Amazon|<id>"), so "no desc" and the like aren't ads.
     bool twitch = false;
     std::vector<bool> barTitle;
+    // Count resolved URLs and inherited MAP and KEY strings before copying them into each segment.
+    constexpr size_t kMaxSegmentStrings = 32 * 1024 * 1024;
+    uint64_t stringBytes = 0;
+    auto keyBytes = [](const Key& value) {
+        return static_cast<uint64_t>(value.uri.size()) + value.method.size() + value.format.size();
+    };
     for (auto& line : all) {
         if (line.empty())
             continue;
@@ -402,6 +432,11 @@ bool parseMedia(const std::string& text, const std::string& url, MediaPlaylist& 
             Segment segment;
             segment.sequence = playlist.firstSequence + sequence++;
             segment.uri = resolve(url, line);
+            stringBytes += keyBytes(key) + keyBytes(initKey) + init.size() + segment.uri.size();
+            if (stringBytes > kMaxSegmentStrings) {
+                error = "the playlist's segment strings exceed 32 MiB";
+                return false;
+            }
             segment.init = init;
             segment.initRange = initRange;
             segment.initKey = initKey;
@@ -431,19 +466,18 @@ bool parseMedia(const std::string& text, const std::string& url, MediaPlaylist& 
             segment.ad = haveDuration && !title.empty() && title != "live";
             segment.programTime = programTime;
             segment.gap = gap;
-            playlist.segments.push_back(segment);
+            playlist.segments.push_back(std::move(segment));
             titledLive.push_back(haveDuration && title == "live");
             barTitle.push_back(title.find('|') != std::string::npos);
             haveDuration = discontinuity = haveRange = gap = false;
             programTime = -1;
             keysInRun = 0;
         } else if (startsWith(line, "#EXTINF:")) {
-            duration = strtod(line.c_str() + 8, nullptr);
+            haveDuration = readDuration(line.c_str() + 8, duration);
             size_t comma = line.find(',');
             title = comma == std::string::npos ? std::string() : line.substr(comma + 1);
-            haveDuration = true;
         } else if (startsWith(line, "#EXT-X-TARGETDURATION:"))
-            playlist.targetDuration = strtod(line.c_str() + 22, nullptr);
+            readDuration(line.c_str() + 22, playlist.targetDuration);
         else if (startsWith(line, "#EXT-X-MEDIA-SEQUENCE:"))
             playlist.firstSequence = strtoull(line.c_str() + 22, nullptr, 10);
         else if (startsWith(line, "#EXT-X-MAP:")) {

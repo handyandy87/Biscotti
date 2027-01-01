@@ -19,7 +19,7 @@ ElementPlayers::ElementPlayers(PagePlayer::Options options)
     if (const char* value = getenv("PLAYER_RATE"))
         m_rateOn = strcmp(value, "0") != 0;
     ElementHub* hub = m_hub.get();
-    HardwareH264::shared().setForegroundListener([hub](bool foreground) {
+    HardwareH264::shared().setForegroundListener(this, [hub](bool foreground) {
         if (foreground)
             hub->foregroundAcquired();
         else
@@ -29,7 +29,7 @@ ElementPlayers::ElementPlayers(PagePlayer::Options options)
 
 ElementPlayers::~ElementPlayers()
 {
-    HardwareH264::shared().setForegroundListener(nullptr);
+    HardwareH264::shared().setForegroundListener(this, nullptr);
 }
 
 ElementPlayer::Factory ElementPlayers::factory()

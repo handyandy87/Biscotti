@@ -50,7 +50,7 @@ ffmpeg_set(vodtest today)
 
 # The app's /vol/content: the roots curl checks HTTPS against, Mozilla's as fetch.sh gets them
 # from curl, for the VOD's usher and CDN hosts.
-set(CA_BUNDLE "${CMAKE_CURRENT_SOURCE_DIR}/../src/cacert-2026-09-25.pem" CACHE FILEPATH "PEM root certificates, shipped as ca-bundle.crt")
+set(CA_BUNDLE "${CMAKE_CURRENT_SOURCE_DIR}/../src/cacert-2026-12-03.pem" CACHE FILEPATH "PEM root certificates, shipped as ca-bundle.crt")
 set(CONTENT_DIR "${CMAKE_CURRENT_BINARY_DIR}/content")
 file(MAKE_DIRECTORY "${CONTENT_DIR}")
 if(EXISTS "${CA_BUNDLE}")

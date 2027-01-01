@@ -1,0 +1,107 @@
+HarfBuzz's own fixes for the stch feature, from 13.1.0 and later: a font can't make the glyph count
+wrap, and a stretch stops at 256 glyphs.
+
+--- a/src/hb-algs.hh
++++ b/src/hb-algs.hh
+@@ -1191,7 +1191,22 @@
+   return (size > 0) && (count >= ((unsigned int) -1) / size);
+ }
+ 
++static inline bool
++hb_unsigned_add_overflows (unsigned int a, unsigned int b, unsigned *result = nullptr)
++{
++#if hb_has_builtin(__builtin_add_overflow)
++  unsigned stack_result;
++  if (!result)
++    result = &stack_result;
++  return __builtin_add_overflow (a, b, result);
++#endif
+ 
++  if (result)
++    *result = a + b;
++  return b > (unsigned int) -1 - a;
++}
++
++
+ /*
+  * Sort and search.
+  */
+--- a/src/hb-ot-shaper-arabic.cc
++++ b/src/hb-ot-shaper-arabic.cc
+@@ -560,32 +560,56 @@
+       DEBUG_MSG (ARABIC, nullptr, "rest of word:    count=%u width %" PRId32, start - context, w_total);
+       DEBUG_MSG (ARABIC, nullptr, "fixed tiles:     count=%d width=%" PRId32, n_fixed, w_fixed);
+       DEBUG_MSG (ARABIC, nullptr, "repeating tiles: count=%d width=%" PRId32, n_repeating, w_repeating);
++
++      static constexpr unsigned STCH_MAX_GLYPHS = 256;
+ 
+       /* Number of additional times to repeat each repeating tile. */
+-      int n_copies = 0;
++      unsigned int n_copies = 0;
+ 
+-      hb_position_t w_remaining = w_total - w_fixed;
+-      if (sign * w_remaining > sign * w_repeating && sign * w_repeating > 0)
+-	n_copies = (sign * w_remaining) / (sign * w_repeating) - 1;
++      int64_t w_remaining_signed = (int64_t) w_total - w_fixed;
++      int64_t w_repeating_signed = w_repeating;
++      if (sign < 0)
++      {
++	w_remaining_signed = -w_remaining_signed;
++	w_repeating_signed = -w_repeating_signed;
++      }
++      hb_position_t w_remaining = (hb_position_t) (w_total - w_fixed);
++      if (w_remaining_signed > w_repeating_signed && w_repeating_signed > 0)
++	n_copies = w_remaining_signed / w_repeating_signed - 1;
+ 
+       /* See if we can improve the fit by adding an extra repeat and squeezing them together a bit. */
+       hb_position_t extra_repeat_overlap = 0;
+-      hb_position_t shortfall = sign * w_remaining - sign * w_repeating * (n_copies + 1);
++      int64_t shortfall = w_remaining_signed - w_repeating_signed * (n_copies + 1);
+       if (shortfall > 0 && n_repeating > 0)
+       {
+ 	++n_copies;
+-	hb_position_t excess = (n_copies + 1) * sign * w_repeating - sign * w_remaining;
++	int64_t excess = (n_copies + 1) * w_repeating_signed - w_remaining_signed;
+ 	if (excess > 0)
+ 	{
+-	  extra_repeat_overlap = excess / (n_copies * n_repeating);
++	  extra_repeat_overlap = excess / ((int64_t) n_copies * (int64_t) n_repeating);
+ 	  w_remaining = 0;
+ 	}
+       }
+ 
++      unsigned int max_copies = 0;
++      if (n_repeating > 0)
++      {
++	unsigned int base_glyphs = n_fixed + n_repeating;
++	if (base_glyphs < STCH_MAX_GLYPHS)
++	  max_copies = (STCH_MAX_GLYPHS - base_glyphs) / n_repeating;
++      }
++      n_copies = hb_min (n_copies, max_copies);
++
+       if (step == MEASURE)
+       {
+-	extra_glyphs_needed += n_copies * n_repeating;
+-	DEBUG_MSG (ARABIC, nullptr, "will add extra %d copies of repeating tiles", n_copies);
++	unsigned int added_glyphs = 0;
++	if (unlikely (hb_unsigned_mul_overflows (n_copies, n_repeating, &added_glyphs) ||
++		      hb_unsigned_add_overflows (extra_glyphs_needed, added_glyphs, &extra_glyphs_needed)))
++	{
++	  extra_glyphs_needed = UINT_MAX;
++	  break;
++	}
++	DEBUG_MSG (ARABIC, nullptr, "will add extra %u copies of repeating tiles", n_copies);
+       }
+       else
+       {
+@@ -629,7 +653,9 @@
+ 
+     if (step == MEASURE)
+     {
+-      if (unlikely (!buffer->ensure (count + extra_glyphs_needed)))
++      unsigned int total_glyphs = 0;
++      if (unlikely (hb_unsigned_add_overflows (count, extra_glyphs_needed, &total_glyphs) ||
++		    !buffer->ensure (total_glyphs)))
+ 	break;
+     }
+     else

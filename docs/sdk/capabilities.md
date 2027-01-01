@@ -42,7 +42,7 @@ shared capability still needs a public API before an app outside this repo can c
 | GamePad touch | Have C | `present/GamePadInput.h` | Touch down, move and up events. Test Client run 1: 24 of 24 touch cells, first touch at 19 ms. |
 | Pointer events for pages | Have C | `Biscotti.h` `Pointer` | `Biscotti::Pointer`, with `View::pointer` and `View::scroll`. A Wii Remote's pointer hit 88 percent of the targets in Test Client run 1. |
 | System keyboard | Have C | `present/KeyboardFlow.h`, `present/Screen.cpp` | Raised for a focused text field. Test Client run 1 measured it: up in 16 ms, down in 240 ms, the split between the app and the keys works, and B deletes a character instead of closing it. Open: a tap on a still-focused field reopening it (#1202), and the Reddit login page's keyboard, which crashed the console in the hands-on run. |
-| Focus navigation | App only U | `biscottiweb/` | |
+| Focus navigation | App only U | `wiiu/BiscottiWeb/` | |
 | Motion | Partial U | `present/WiimoteInput.h` | MotionPlus is switched on per remote and feeds the pointer. No motion data for apps or pages. Test Client run 1 read a GamePad shake of 1.86 g through its own probe. |
 | Rumble | Have C | `present/WiimoteRumble.h`, `window.wiiu.input` | Patterns and pulses on a Wii Remote, gated to 200 ms on, 500 ms off, 4 pulses. GamePad rumble stays in Biscotti Web behind `BISCOTTI_WEB_RUMBLE`. Test Client run 1: a Wii Remote's rumble was felt. |
 | `window.wiiu.gamepad` | Have B | `present/GamePadPage.h`, `BridgeCapabilities.h` | Button and stick state, events, `setMapping` and `releaseKeys`. Provisional. See [window.wiiu](window-wiiu.md). |
@@ -78,8 +78,8 @@ shared capability still needs a public API before an app outside this repo can c
 | GX2 screen setup | Have C | `present/Screen.h`, `present/Screen.cpp` | TV and GamePad surfaces, vsync. |
 | Screen layouts | Have C | `present/Screen.h` | `Layout` per screen. |
 | Shaders | Have C | `present/shaders/`, `webkit/Makefile` | `make shaders` runs the build-time GLSL compiler. |
-| 2D drawing API | Partial C | `present/Biscotti2D.h`, `biscottiweb/Layer.cpp` | `Biscotti2D` is the native one: filled and stroked rectangles, PNG images, text, clipping, no gradients or transforms. The Test Client's screens draw with it on a console. Biscotti Web's layer is separate and `Screen`'s. |
-| UI toolkit | App only C | `biscottiweb/` | Shell, settings and bookmark screens. |
+| 2D drawing API | Partial C | `present/Biscotti2D.h`, `wiiu/BiscottiWeb/src/Layer.cpp` | `Biscotti2D` is the native one: filled and stroked rectangles, PNG images, text, clipping, no gradients or transforms. The Test Client's screens draw with it on a console. Biscotti Web's layer is separate and `Screen`'s. |
+| UI toolkit | App only C | `wiiu/BiscottiWeb/` | Shell, settings and bookmark screens. |
 | Text rendering | Have C | WebCore with cairo, freetype, harfbuzz | Inside WebCore. CJK fonts are read from the console (unverified). |
 | Image decode | Have C | WebCore with libpng, libjpeg-turbo, libwebp | Inside WebCore. |
 | Wii U look | Partial C | `reference/` | The assets are Nintendo's. See [assets](assets.md). |
@@ -102,7 +102,7 @@ shared capability still needs a public API before an app outside this repo can c
 | Capability | Status | Where | Notes |
 |---|---|---|---|
 | Web view | Have C | `Biscotti.h` `View` | `Biscotti::View`: load, navigate, reload, stop, script, paint. |
-| Public header | Have C | `Biscotti.h`, `BiscottiBrowsing.h`, `BiscottiVersion.h` | Every declaration marked public, provisional or internal, listed in [stability](stability.md). `BISCOTTI_VERSION` is 0.2.0. Test hooks are in `BiscottiInternal.h`. |
+| Public header | Have C | `Biscotti.h`, `BiscottiBrowsing.h`, `BiscottiVersion.h` | Every declaration marked public, provisional or internal, listed in [stability](stability.md). `BISCOTTI_VERSION` is 0.2.4. Test hooks are in `BiscottiInternal.h`. |
 | `window.wiiu` bridge | Have C | `BridgeVersion.h`, `BridgeCapabilities.h` | Versioned, with a capability query. |
 | Miiverse post thumbnail | Have B | `CommunityBridge.h`, `CommunityOlvPost.h`, `CommunityFormat.h` | `thumbnail`: a JPEG beside `externalImage`, 171x96 with an 800x450 picture, 171x103 with 400x240, 171x128 with 320x240; 1 to 131,072 bytes, 524,288 with the picture. Refused as `unproven` without `unproven.thumbnail`. Community version 3, bridge 1.26.0. Mac tests and a fake library only; no console has run it. See [window.wiiu](window-wiiu.md). |
 | Miiverse post body memo | Have B | `CommunityBridge.h`, `CommunityOlvPost.h`, `CommunityFormat.h` | `bodyMemo`: 320x120 top-down RGBA the engine wraps as a memo TGA. Refused as `field` with nonempty text. Community version 3, bridge 1.26.0. Mac tests and a fake library only; no console has run it. See [window.wiiu](window-wiiu.md). |
@@ -111,7 +111,7 @@ shared capability still needs a public API before an app outside this repo can c
 | Miiverse post search keys | Have B | `CommunityBridge.h`, `CommunityOlvPost.h`, `CommunityFormat.h` | `searchKeys`: 1 to 5 strings of 1 to 50 UTF-16 units in slots 0 up. Refused as `field` with a nonempty `searchKey`. Community version 3, bridge 1.26.0. Mac tests and a fake library only; no console has run it. See [window.wiiu](window-wiiu.md). |
 | Miiverse pending state | Have B | `CommunityBridge.h`, `Community.h` `Service::pending`, `CommunityBinding.cpp` | `window.wiiu.community.pending`: true from a `post` or `open` the engine took until the screen has the foreground, the answer, or 20 s; the `wiiucommunitypending` event on each change. Community version 4, bridge 1.27.0. Mac tests and a fake library only; no console has run it. See [window.wiiu](window-wiiu.md). |
 | Content policy hooks | Have C | `Biscotti.h` `setAdFilterList`, `setAdFilterListInBackground`, `setFormControlSkin`, `setUserStyleSheet` | Ad filter list, form control skin, user style sheet, error pages. |
-| JS runtime | Partial B | `window.wiiu.d.ts`, `biscottiweb/testpages/features/` | The web APIs a script can rely on, by ECMA-429's list, with limits and a bundling recipe. Most rows are unverified until the feature probe runs on a console. Iterator helpers, set methods and the rest of 2.50's defaults are on; `Temporal` and `DisposableStack` are off. `WebAssembly` is its own row. See [js-runtime](js-runtime.md). |
+| JS runtime | Partial B | `window.wiiu.d.ts`, `template/data/web/features.html` | The web APIs a script can rely on, by ECMA-429's list, with limits and a bundling recipe. Most rows are unverified until the feature probe runs on a console. Iterator helpers, set methods and the rest of 2.50's defaults are on; `Temporal` and `DisposableStack` are off. `WebAssembly` is its own row. See [js-runtime](js-runtime.md). |
 | WebAssembly | Not found | `webkit/Makefile` `JSC_WASM` | A Mac-only interpreter build option (`WEBKIT_WASM=1`, little-endian typed arrays, 64 MiB per memory). The PowerPC lowering for the Wasm interpreter doesn't exist, so no console engine builds with it. |
 | JS engine tiers | Have C | `webkit/Makefile`, `scripts/int-build` | The staged builds run the asm LLInt with the baseline and DFG JITs. `WEBKIT_JIT=0` runs the asm LLInt alone and `WEBKIT_DFG=0` stops at the baseline JIT; the asm LLInt alone ran on a console in the 2026-10-03 battery. CLoop is a build of its own (`int-build --flavor cloop`). The "js tiers:" line in log.txt says what ran; it hasn't been seen on a console. `WEBKIT_JIT_ROUNDING=1` turns on the DFG's inline rounding, off by default and never run on a console. |
 
@@ -119,9 +119,9 @@ shared capability still needs a public API before an app outside this repo can c
 
 | Capability | Status | Where | Notes |
 |---|---|---|---|
-| Language and region | App only C | `biscottiweb/ConsoleSettings.cpp` | The Test Client read USA, English and the UTC offset from the console. |
+| Language and region | App only C | `wiiu/BiscottiWeb/src/ConsoleSettings.cpp` | The Test Client read USA, English and the UTC offset from the console. |
 | Audio setting (mono, stereo, surround) | Have B | `media/AudioDecoder.cpp`, `media/AudioOutput.cpp` | The TV's setting is read when a stream opens. The console run that switches it is pending. |
-| Parental controls | App only U | `biscottiweb/Parental.cpp` | |
+| Parental controls | App only U | `wiiu/BiscottiWeb/src/Parental.cpp` | |
 | Date, time and time zone | Have C | `deps/compat/clock.c`, `deps/compat/clockzones.c` | Daylight saving from the console's time zone id. Test Client run 1 read the offset; a console run of the daylight saving change is pending. |
 | Idle and screensaver | Have B | `present/Idle.h`, `present/IdleScreen.h`, `window.wiiu.idle` | An idle manager, a screensaver and a hold for a page that plays. Provisional. |
 | Battery | Partial U | `present/BiscottiInput.h`, `present/WiimoteBattery.h` | A Wii Remote's or Pro Controller's battery, 0 to 4, and charging, reach apps and pages, and `WIIMOTE_BATTERY_ICON=1` draws it. The console's own and the GamePad's aren't read. |
@@ -140,7 +140,7 @@ shared capability still needs a public API before an app outside this repo can c
 
 | Capability | Status | Where | Notes |
 |---|---|---|---|
-| Safe locks and atomics | Have C | `webkit/espresso/`, `webkit/atomictest/` | `dcbst` before every `stwcx.`, checked at link. |
+| Safe locks and atomics | Have C | `espresso/` | `dcbst` before every `stwcx.`, checked at link. |
 | Threads on chosen cores | Partial C | `webkit/webkitty.patch`, `deps/compat/threads.c` | Affinity is set by the engine and the apps. |
 | Timers | Not found | | Nothing for a native app: `BiscottiApp.h` has no timer or callback API, and the app polls in its frame. Pages have `setTimeout` and `setInterval`. |
 
@@ -151,7 +151,7 @@ shared capability still needs a public API before an app outside this repo can c
 | App template | Partial B | `wiiu/templates/webapp`, `wiiu/mk/webapp.mk` | `scripts/new-project webapp Name`. Lives beside the plugin and module templates, not in the engine's folder. See [your first Biscotti app](first-app.md). |
 | Build integration for outside apps | Partial B | `template/`, `new-app`, `mk/webapp.mk` | `./new-app Name` makes an app beside a Biscotti checkout that builds against it. Syntax and page checks and the fetch are proven from a clean clone; the engine build and link from one aren't yet. See [from a clean checkout](clean-checkout.md). |
 | API docs | Partial | this folder | An index of the native headers in [api](api.md), the stability table, the JS runtime page, TypeScript declarations and the compat table (empty until the console run). Versions and the support statement are in [versioning](versioning.md). |
-| Feature probe | Have B | `biscottiweb/testpages/features/` | One page that prints which web APIs the engine has. See [features](features.md). Console run pending. |
+| Feature probe | Have B | `template/data/web/features.html` | One page that prints which web APIs the engine has. See [features](features.md). Console run pending. |
 | Sample apps | Partial B | `webkit/samples/`, `webkit/*test/` | Native: `coresample`, `draw2d`, `inputdemo`, `audiodemo`, `biscottiplayer`, `netdemo`, `mediatest`, and `sdl2sample`, a plain SDL2 wuhb. One test app per web area. The samples ran in Cemu or on the Mac. The Test Client is the native app that has run on a console. |
 
 ## Native tier at 0.2

@@ -11,7 +11,8 @@ pushing and making it public are steps I take by hand. Status: provisional.
   commit. The next export and `scripts/export --biscotti` read it.
 - The tree is `webkit/` as committed, minus the probes and the gates that read the other apps
   (`export-lib` prints both lists as `staying here, not exported:`), plus `licenses/`, `template/`,
-  `template-native/` and `PINS`.
+  `template-native/` and `PINS`. `PINS` lists every download the build makes, with the hash it's
+  checked against, and a download with no hash stops the export.
 
 ## Checklist
 
@@ -36,15 +37,32 @@ pushing and making it public are steps I take by hand. Status: provisional.
    allowed`), `sh sdkheaders/syntax.sh`, `./new-app MyNative --native` and a build of
    `samples/coresample` and `../MyNative` with `-DDEPS_PREFIX` at a deps prefix
    ([From a clean checkout](clean-checkout.md) has the full walkthrough).
-7. Source downloads: `scripts/export-lib --sources DIR` copies the pinned tarballs out of
-   `webkit/src` with a `SHA256SUMS`, checked against `PINS`. Attach them to the `vX.Y.Z` release
-   on the Biscotti repo.
+7. Collect the [source files](#source-files) and attach them to the Biscotti release.
 8. Make the repo public in its settings, after 6 and 7.
 9. Apps: a web or native app's `BISCOTTI_TAG := vX.Y.Z` now resolves, so `scripts/export` can pin
    it. A plugin pins with `scripts/export --biscotti vX.Y.Z`.
 
 A release candidate stops before 4: the commit and a `Biscotti-vX.Y.Z-rcN` tag go to a bare repo on
 the Mac only, and nothing is tagged here.
+
+## Source files
+
+Run these from the checkout that made the release, after `webkit/fetch.sh`. Use an empty folder
+for `DIR`. The first command checks the library downloads against their pins. `PINS` also lists
+the CafeGLSL compilers, which stay out of the source release.
+
+```bash
+scripts/export-lib --sources DIR
+commit=$(awk '$1 == "git" && $2 == "webkitty" {print $3}' DIR/PINS)
+file=webkitty-$commit.tar.gz
+git -C webkit/src/webkitty archive --format=tar.gz --prefix=webkitty/ "$commit" >"DIR/$file"
+(cd DIR && shasum -a 256 "$file" >>SHA256SUMS && shasum -a 256 -c SHA256SUMS)
+```
+
+Archive the pinned commit directly. The working files have the port and patch applied, and
+the sparse checkout leaves out files that Git may need to download for the archive. If every
+command succeeds, attach all files in `DIR`, including `PINS` and `SHA256SUMS`, to the
+Biscotti repo's `vX.Y.Z` release.
 
 ## Pinning Biscotti: a proposal
 
@@ -91,4 +109,5 @@ by hand the way `export-lib` makes it.
 passed `check-stwcx.py` (only devkitPPC's prebuilt libstdc++ and libsupc++, let through),
 `check-alignment.py` and `check-codearea.py --type native`.
 
-Not run: `fetch.sh` and the engine build in the clone, and the GitHub side of steps 4 to 8.
+That run didn't cover `fetch.sh` and the engine build in the clone, or GitHub. 0.2.0 has since gone
+out to a private Biscotti repo through steps 4 and 5, and the five apps pin it.

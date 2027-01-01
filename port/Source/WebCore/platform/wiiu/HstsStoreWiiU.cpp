@@ -1,5 +1,6 @@
 #include "HstsStoreWiiU.h"
 
+#include <algorithm>
 #include <atomic>
 #include <cstdio>
 #include <cstdlib>
@@ -30,6 +31,9 @@ bool s_read { false };
 bool s_loaded { false };
 std::vector<Host> s_saved;
 std::vector<Host> s_collecting;
+// curl's whole list as it last gave it, and the hosts forgetHosts keeps out of the file.
+std::vector<Host> s_listed;
+std::vector<Host> s_forgotten;
 
 struct Guard {
     Guard() { while (s_lock.test_and_set(std::memory_order_acquire)) { } }
@@ -100,6 +104,16 @@ std::string serialize(const std::vector<Host>& hosts)
     return text;
 }
 
+// Whether forgetHosts dropped this host and it hasn't sent the header since, which moves its expiry.
+bool forgotten(const Host& host)
+{
+    for (auto& entry : s_forgotten) {
+        if (entry.name == host.name && entry.expire == host.expire)
+            return true;
+    }
+    return false;
+}
+
 bool changed(const std::vector<Host>& now)
 {
     if (now.size() != s_saved.size())
@@ -164,6 +178,8 @@ CURLSTScode writeCallback(CURL*, struct curl_hstsentry* entry, struct curl_index
     if (count->index + 1 < count->total)
         return CURLSTS_OK;
 
+    s_listed = s_collecting;
+    s_collecting.erase(std::remove_if(s_collecting.begin(), s_collecting.end(), forgotten), s_collecting.end());
     if (s_save && !s_path.empty() && s_loaded && changed(s_collecting)) {
         std::string text = serialize(s_collecting);
         s_save(s_path.c_str(), text.data(), text.size());
@@ -217,9 +233,27 @@ void setUpHandle(CURL* handle, CURLSH* share, bool stream)
     attach(handle);
 }
 
+void forgetHosts()
+{
+    Guard guard;
+    // Nothing more is read from the file. What was read is in curl's list already or never will be.
+    for (auto* hosts : { &s_loading, &s_saved, &s_listed }) {
+        s_forgotten.insert(s_forgotten.end(), hosts->begin(), hosts->end());
+        hosts->clear();
+    }
+    s_cursor = 0;
+    s_read = true;
+    if (s_save && !s_path.empty()) {
+        std::string text = serialize({ });
+        s_save(s_path.c_str(), text.data(), text.size());
+    }
+}
+
 void reset()
 {
     Guard guard;
+    s_listed.clear();
+    s_forgotten.clear();
     s_loading.clear();
     s_saved.clear();
     s_collecting.clear();

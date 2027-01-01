@@ -15,7 +15,7 @@ points them at a scratch folder.
 |---|---|---|
 | `appDirectory` | `/vol/external01/wiiu/<app>` | `sd:/wiiu/<app>/` |
 | `dataDirectory` | `<app>/data` | What `Biscotti::initialize` takes as its data directory. Unless `WEBKIT_ACCOUNT_PROFILES=0`, the cookies, web storage and caches go in `<app>/data/accounts/<persistent id>`, one for each Wii U account. |
-| `cacheDirectory` | `<app>/data/Cache` | The HTTP disk cache, `CacheStorage`, `Application` and `IndexedDB`. |
+| `cacheDirectory` | `<app>/data/Cache` | Where the caches go with `WEBKIT_ACCOUNT_PROFILES=0`. With profiles on, the engine uses `<profile>/Cache`. |
 | `logFile`, `logPreviousFile` | `<app>/log.txt`, `<app>/log.prev.txt` | The shared log. |
 | `envFile` | `<app>/env.txt` | Read after the content one, and its lines win. |
 | `packedDirectory` | `<app>/packed` | Loose assets an app may read from the card. |
@@ -60,17 +60,20 @@ independent completeness check. The emote folder takes one listing; named replac
 none. Other files and directories stay. One startup line counts removals, at warning when
 nonzero so repeated interrupted writes appear in tester logs, otherwise at info.
 
+`<profile>` is `<app>/data/accounts/<persistent id>`, the id as eight hex digits. It's `<app>/data`
+with `WEBKIT_ACCOUNT_PROFILES=0`, or when the account isn't known or its folder can't be made.
+
 | File | Owner | What it is |
 |---|---|---|
 | `<app>/env.txt` | the user | Environment switches. The app only reads it. |
 | `<app>/log.txt`, `log.prev.txt` | `libwiiucompat` log | The current log and the one before it. The app gets a new `log.txt` each start. TwitchU and ConnectU cap ordinary lines at 1024 KiB per run (`LOG_MAX_KB`); crash and abort traces can append past it. See [logging](logging.md). |
 | `<app>/health.tmp` | `libwiiucompat` | A probe file written, read back and removed at start. It exists only during that check. |
-| `<app>/data/cookie.jar.db` | engine | The cookie jar, saved through the SD writer. |
-| `<app>/data/hsts.txt` | engine | The HSTS cache. |
-| `<app>/data/trust-roots.crt` | engine | Roots added at run time. |
+| `<profile>/cookie.jar.db` | engine | The cookie jar, saved through the SD writer. |
+| `<profile>/hsts.txt` | engine | The HSTS cache. |
+| `<profile>/trust-roots.crt` | engine | Roots added at run time. |
 | `<app>/data/fonts/` | engine | Stand-ins for the system fonts' files. |
-| `<app>/data/LocalStorage/`, `WebStorage/` | engine | localStorage paths; the storage namespace uses `WebStorage`, one SQLite database per origin. Both are excluded from the launch budget. |
-| `<app>/data/Cache/` | engine | The disk cache, cache storage, application cache and IndexedDB. |
+| `<profile>/LocalStorage/`, `WebStorage/` | engine | localStorage paths; the storage namespace uses `WebStorage`, one SQLite database per origin. Both are excluded from the launch budget. |
+| `<profile>/Cache/` | engine | The disk cache, cache storage, application cache and IndexedDB. |
 | `<profile>/storage-totals.txt` | engine | Totals from a clean exit, invalidated before stores open. An interrupted run forces a fresh scan. |
 | `<profile>/Cache-trash/`, `Storage-trash/` | engine | Dead cache files and retired origin data, purged before stores open. |
 | `<app>/packed/` | the user | Loose assets for apps that read them, such as the assets test. |
@@ -293,11 +296,11 @@ cache files; it never deletes a profile folder. With warning as the app's log le
 line is filtered out. A sweep that removes data logs one warning summary with the group and file
 counts, before and after store bytes, and the budget. A sweep that removes nothing has no summary.
 
-`make storage-test` runs the Mac test: the layout, the refused names, the free space walk against
-a fake volume and `statvfs` against a scratch folder. `make storage-budget-test` covers eviction,
+The separate Mac tests cover the layout, the refused names, the free space walk against
+a fake volume and `statvfs` against a scratch folder. The budget test covers eviction,
 whole origins, trash, profiles, zero and invalid budgets, saved totals and symlinks. `make files-test`
 checks the directory metadata reader and totals guards against a native device stand-in.
-`make storage-quota-test` covers the runtime split, blob and journal sizes, concurrent reservations,
+The quota test covers the runtime split, blob and journal sizes, concurrent reservations,
 SQLite overwrite and rollback loops, handled write failures, deletion recovery, a retained 40 MiB
 database opening and reading, a shared three-origin allowance, launch seeding, unreadable data,
 overflow and unlimited mode. Backfill tests populate multiEntry rows from large existing keys,

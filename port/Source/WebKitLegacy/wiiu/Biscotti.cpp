@@ -990,7 +990,14 @@ const std::vector<std::string>& mappedHosts()
     return hostsMapped();
 }
 
-void mapHost(const std::string& host, const std::string& address)
+static void withholdCookiesFrom(const std::string& host)
+{
+    auto name = toString(host);
+    if (!WebCore::CurlContext::singleton().withholdsCookiesFrom(name))
+        WebCore::CurlContext::singleton().withholdCookiesFrom(name);
+}
+
+void mapHost(const std::string& host, const std::string& address, bool sendCookies)
 {
     if (host.empty() || address.empty() || host.find(':') != std::string::npos || address.find(':') != std::string::npos) {
         OSReport("mapHost: refused \"%s\" to \"%s\", empty or has a colon\n", host.c_str(), address.c_str());
@@ -1002,11 +1009,15 @@ void mapHost(const std::string& host, const std::string& address)
             continue;
         if (mapped.second != address)
             OSReport("mapHost: %s is already mapped to %s, refused %s\n", host.c_str(), mapped.second.c_str(), address.c_str());
+        else if (!sendCookies)
+            withholdCookiesFrom(host);
         return;
     }
     addresses.emplace_back(host, address);
     auto entry = host + "::" + address + ":";
     WebCore::CurlContext::singleton().addConnectTo(entry.c_str());
+    if (!sendCookies)
+        withholdCookiesFrom(host);
     hostsMapped().push_back(host);
 }
 

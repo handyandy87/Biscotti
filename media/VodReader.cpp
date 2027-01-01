@@ -2,6 +2,7 @@
 
 #include "VodReader.h"
 
+#include "BigEndian.h"
 #include "FfmpegDemuxer.h"
 #include "H264.h"
 #include "Mpeg2.h"
@@ -44,16 +45,6 @@ constexpr size_t kBodyKept = 4096;
 constexpr int kStartSamples = 64;
 // Boxes looked through for the header's length.
 constexpr int kHeaderBoxes = 64;
-
-uint32_t be32(const uint8_t* at)
-{
-    return static_cast<uint32_t>(at[0]) << 24 | static_cast<uint32_t>(at[1]) << 16 | static_cast<uint32_t>(at[2]) << 8 | at[3];
-}
-
-uint64_t be64(const uint8_t* at)
-{
-    return static_cast<uint64_t>(be32(at)) << 32 | be32(at + 4);
-}
 
 // A language as ISO 639-1, lowercase, from a BCP 47 tag ("pt-BR") or a container's ISO 639-2 code
 // ("fra", "fre"). Codes it doesn't know stay as they are.

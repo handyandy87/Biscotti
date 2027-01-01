@@ -22,4 +22,4 @@ HarfBuzz, cairo, OpenSSL, libpsl, brotli, WOFF2, nghttp2, curl and FFmpeg, plus 
 libwiiucompat. Their license texts are in wiiu/licenses/ (licenses/ in an exported tree).
 
 The third-party components an app links, with versions, licenses and where their source is, are
-listed in that app's NOTICE: biscottiweb/NOTICE and wiiu/TwitchU/NOTICE.
+listed in that app's NOTICE: wiiu/BiscottiWeb/NOTICE and wiiu/TwitchU/NOTICE.

@@ -252,7 +252,7 @@
   | `AUDIO_TV_SURROUND=0` | on | Plays the stereo fold on a surround TV too, the way stereo and mono TVs get it. |
   | `AUDIO_TV_ORDER=<6 digits>` | `012345` | The AX TV channel L, R, Ls, Rs, C and Sub go out on, in that order, each digit 0 to 5 once. `014523` sends C to AX channel 2 and Ls to 4. Anything else is the default, and the order line says so. |
 
-  `biscottiweb/testpages/media/output.html` has the clips for the console: `channels-51.m4a` beeps
+  `wiiu/BiscottiWeb/testpages/media/output.html` has the clips for the console: `channels-51.m4a` beeps
   once from FL up to six times from SR, one channel at a time, and `sweep-44k.m4a` is a 44.1 kHz
   sweep with buttons that step its volume and mute. Both come from
   `media/test/tools/make-output-clips.py`. If a count comes out of the wrong speaker, the order
@@ -641,8 +641,8 @@ AudioContext out of pages, and the first page logs `media: MSE on|off, Web Audio
   tracks` in the log). Every page's caption preference is automatic, so a `default` track shows from
   the start and nothing else does until the page or the app picks one; WebCore's own default shows
   only forced subtitles. `present/Captions.h` parses a cue's text into styled lines and places the
-  cues over a picture by WebVTT's line, position, size and align, and `make captions-test` checks it on
-  the Mac.
+  cues over a picture by WebVTT's line, position, size and align, and `make build/media-test/captions-test`
+  checks it on the Mac.
 - The player makes in-band tracks of its own, which go through the same list. Each of an HLS
   master's SUBTITLES renditions is a subtitles track with the rendition's name, language, DEFAULT
   and FORCED. Once one shows, `media/HlsSubtitles.h` follows its media playlist on a thread of its
@@ -676,7 +676,7 @@ AudioContext out of pages, and the first page logs `media: MSE on|off, Web Audio
 - Without it, which is the TwitchU app, WebKit's settings decide: a `<video>`, muted or not, and an
   `<audio>` with sound need a gesture, and a muted `<audio>` can start by itself. An AudioContext
   only starts rendering from a gesture either way.
-- `make element-test` checks `ElementRouter` against a fake backend on the Mac: what readyState
+- `make build/media-test/element-test` checks `ElementRouter` against a fake backend on the Mac: what readyState
   and networkState read at each Router state, the callbacks each poll asks for, seeks, one video
   on the screen, the audio limit, an `<audio>` over a file with video, pushed loads, and the start
   rule for each way a page starts an element, before and after a gesture unlocks it. `make

@@ -18,7 +18,6 @@ min and max, - clear them. The TV and the GamePad show the four channels and the
 The calls wut's installed headers don't declare (sensor bar, sensor height, sync cancel) are
 declared in `main.cpp` by their export names.
 
-    make kpadtest
     sd:/wiiu/apps/kpadtest.wuhb
     sd:/wiiu/kpadtest/results.txt
 
@@ -71,7 +70,6 @@ state, priority, pc, lr, what it waits on and a few return addresses off its sta
 lock is free. `env.txt` takes `HEARTBEAT=0` (off), `HEARTBEAT_MS` (1000) and `HEARTBEAT_LATE_MS`
 (3000). `make heartbeat-test` runs the board on the Mac with a fake clock.
 
-    make wiimotetest
     sd:/wiiu/apps/wiimotetest.wuhb
     sd:/wiiu/wiimotetest/results.txt
     make heartbeat-test

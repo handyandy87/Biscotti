@@ -99,6 +99,6 @@ static inline int tlsHelloShapeSafari(SSL_CTX* ctx)
     SSL_CTX_set_post_handshake_auth(ctx, 0);
     ok &= SSL_CTX_set_tlsext_status_type(ctx, TLSEXT_STATUSTYPE_ocsp) == 1;
     ok &= SSL_CTX_set_ct_validation_callback(ctx, tlsHelloAcceptScts, NULL) == 1;
-    SSL_CTX_set1_cert_comp_preference(ctx, certCompression, 1);
+    ok &= SSL_CTX_set1_cert_comp_preference(ctx, certCompression, 1) == 1;
     return ok;
 }

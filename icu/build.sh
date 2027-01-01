@@ -14,7 +14,7 @@ src="$top/src/icu/source"
 target=${1:?host or wiiu}
 out="$top/build/icu-$target"
 prefix="$top/build/icu-$target-install"
-jobs=$(sysctl -n hw.ncpu 2>/dev/null || nproc)
+jobs=${JOBS:-4}
 
 # ccache, when it's on PATH, in front of the compilers, with paths inside the checkout hashed
 # relative to it, so another checkout's build of ICU is a hit. CCACHE= turns it off.

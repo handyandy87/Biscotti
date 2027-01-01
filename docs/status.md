@@ -2,8 +2,9 @@
 
 ## Where it stands
 
-WTF and JavaScriptCore build for the console and run there. Every checksum matches the Mac's, so
-CLoop computes the same answers big-endian, and all of Starshot's boot scripts parse and register.
+The five apps ship on the engine with the asm LLInt and the baseline and DFG JITs on. The JavaScript
+times below are from before those, on CLoop, JavaScriptCore's plain C++ interpreter. Every checksum
+matched the Mac's, so the console computes the same answers big-endian.
 
 | test | Mac CLoop | Wii U |
 |---|---|---|
@@ -31,16 +32,10 @@ On an M2 Max, with every checksum the same across the three:
 | macOS JavaScriptCore, interpreter only | 65 ms | 19 ms |
 | macOS JavaScriptCore, JIT | 19 ms | 19 ms |
 
-WebCore and WebKitLegacy build, and webtest shows its test page on the TV at about 29 frames a
-second, with every GamePad button reaching it. The engine starts in 1.7 s, the test page loads in
-0.6 s, and its first frame with content takes 0.2 s, later ones 29 to 46 ms.
-That first frame took 2.7 s while FreeType read the font off the SD card, a glyph at a time.
-Those frame times went through OSScreen. Through the GX2 screen, screentest's checks all pass on
-the console in both layouts, and Starshot's page frames in webtest take 73.5 ms on average, against
-134 ms through OSScreen. playertest decodes 720p there at 8.2 ms a frame and plays 30 s of audio and
-video with no underruns, but webtest's player hit a decoder error on its first console run, and
-what fixes that hasn't been back on the console. texmaptest's checks all pass in Cemu, and composited pages draw on the
-console.
+In webtest the engine started in 1.7 s, the test page loaded in 0.6 s, and its first frame with
+content took 0.2 s. Starshot's page frames took 73.5 ms on average through the GX2 screen, painted on
+the CPU. Composited pages draw on the GPU now. playertest decodes 720p at 8.2 ms a frame and plays
+30 s of audio and video with no underruns.
 
 Known gaps:
 
@@ -54,8 +49,8 @@ Known gaps:
   guards cover the Wii U too.
 - Typed arrays keep their elements in the console's own byte order, the way a DataView with
   `littleEndian` false reads them. Copies between typed arrays of different types already go through
-  the element accessor. What's off on big-endian is the raw-memory fast path from a JSArray to a typed array
-  (`set`, `TypedArray.from` and `of`), which goes an element at a time.
+  the element accessor. What's off on big-endian is the raw-memory fast path from a JSArray to a
+  typed array (`set`, `TypedArray.from` and `of`), which goes an element at a time.
 - `WEBKIT_TYPED_ARRAY_LE=1` keeps multi-byte typed array elements little-endian instead, the order
   every other browser has and pages that pun views over one buffer expect. It's off by default.
   With it on, every C++ element read and write and Atomics swap, the LLInt loads 16 and 32-bit
